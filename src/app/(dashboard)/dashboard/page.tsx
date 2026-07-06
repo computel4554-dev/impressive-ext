@@ -1,8 +1,19 @@
 ﻿import { createClient } from "@/lib/supabase/server"
 import { CalendarDays, Users, ClipboardList, CheckCircle2 } from "lucide-react"
-
+import { redirect } from "next/navigation"
 export default async function DashboardPage() {
-  const supabase = await createClient()
+  const supabase = await createClient()// Redirect technicians to their own view
+const { data: { user } } = await supabase.auth.getUser()
+if (user) {
+  const { data: profile } = await supabase
+    .from("users")
+    .select("role")
+    .eq("auth_id", user.id)
+    .single()
+  if (profile?.role === "technician") {
+    redirect("/my-jobs")
+  }
+}
   const today = new Date().toLocaleDateString("en-US", { weekday: "long", year: "numeric", month: "long", day: "numeric" })
 
   const start = new Date(); start.setHours(0,0,0,0)
