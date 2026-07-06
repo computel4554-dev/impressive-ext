@@ -1,6 +1,6 @@
 ﻿import { createClient } from "@/lib/supabase/server"
 import { Users, Building2, Home } from "lucide-react"
-
+ import Link from "next/link"
 export default async function CustomersPage() {
   const supabase = await createClient()
   const { data: customers } = await supabase
@@ -35,7 +35,11 @@ export default async function CustomersPage() {
               </td></tr>
             ) : list.map((c: any) => (
               <tr key={c.id} className="hover:bg-slate-50/50 transition-colors">
-                <td className="px-5 py-3 font-medium text-slate-800">{c.name}</td>
+               <td className="px-5 py-3">
+  <Link href={`/customers/${c.id}`} className="font-medium text-slate-800 hover:text-blue-600 hover:underline">
+    {c.name}
+  </Link>
+</td> 
                 <td className="px-5 py-3">
                   <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold ${c.customer_type === "commercial" ? "bg-purple-100 text-purple-700" : "bg-blue-100 text-blue-700"}`}>
                     {c.customer_type === "commercial" ? <Building2 className="h-3 w-3" /> : <Home className="h-3 w-3" />}
