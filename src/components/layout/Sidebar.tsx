@@ -1,5 +1,4 @@
-﻿Set-Content -Encoding UTF8 -Path 'src\components\layout\Sidebar.tsx' -Value @'
-"use client"
+﻿"use client"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { LayoutDashboard, Calendar, ClipboardList, Users, UserCog, Settings } from "lucide-react"
@@ -48,5 +47,3 @@ export function Sidebar() {
     </aside>
   )
 }
-'@
-Write-Host "Sidebar fixed" -ForegroundColor Green
