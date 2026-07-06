@@ -1,4 +1,4 @@
-import { createClient } from "@/lib/supabase/server"
+﻿import { createClient } from "@/lib/supabase/server"
 import { redirect } from "next/navigation"
 import MyJobsClient from "./MyJobsClient"
 
@@ -24,17 +24,21 @@ export default async function MyJobsPage() {
 
   if (!tech) redirect("/dashboard")
 
-  const today = new Date()
-  today.setHours(0,0,0,0)
-  const weekEnd = new Date(today)
-  weekEnd.setDate(today.getDate() + 7)
+  const from = new Date()
+  from.setDate(from.getDate() - 3)
+  from.setHours(0,0,0,0)
+
+  const to = new Date()
+  to.setDate(to.getDate() + 14)
+  to.setHours(23,59,59,999)
 
   const { data: jobs } = await supabase
     .from("jobs")
     .select("id,job_number,status,service_type,scheduled_at,estimated_duration_min,office_notes,customers(name,phone_primary),customer_properties(address,city,state,zip,access_notes)")
     .eq("technician_id", tech.id)
-    .gte("scheduled_at", today.toISOString())
-    .lte("scheduled_at", weekEnd.toISOString())
+    .gte("scheduled_at", from.toISOString())
+    .lte("scheduled_at", to.toISOString())
+    .neq("status", "cancelled")
     .order("scheduled_at")
 
   const allJobs = jobs || []
