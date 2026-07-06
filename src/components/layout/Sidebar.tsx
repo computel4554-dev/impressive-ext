@@ -1,7 +1,9 @@
-﻿"use client"
+﻿Set-Content -Encoding UTF8 -Path 'src\components\layout\Sidebar.tsx' -Value @'
+"use client"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { LayoutDashboard, Calendar, ClipboardList, Users, UserCog, Settings } from "lucide-react"
+import { LogoutButton } from "./LogoutButton"
 
 const nav = [
   { href: "/dashboard",   label: "Dashboard",   icon: LayoutDashboard },
@@ -35,13 +37,16 @@ export function Sidebar() {
       </nav>
       <div className="p-3 border-t border-white/10">
         <Link href="/settings"
-          className="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium"
+          className="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium mb-1"
           style={{ color: "rgba(255,255,255,0.45)" }}
         >
           <Settings className="h-4 w-4" />
           Settings
         </Link>
+        <LogoutButton />
       </div>
     </aside>
   )
 }
+'@
+Write-Host "Sidebar fixed" -ForegroundColor Green
