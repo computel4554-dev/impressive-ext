@@ -1,0 +1,28 @@
+﻿@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --background: 0 0% 100%;
+    --foreground: 210 40% 8%;
+    --card: 0 0% 100%;
+    --card-foreground: 210 40% 8%;
+    --primary: 220 82% 51%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 210 20% 96%;
+    --secondary-foreground: 210 40% 8%;
+    --muted: 210 20% 96%;
+    --muted-foreground: 210 15% 50%;
+    --border: 210 20% 88%;
+    --input: 210 20% 88%;
+    --ring: 220 82% 51%;
+    --radius: 0.625rem;
+  }
+  * { @apply border-border; }
+  body { @apply bg-background text-foreground; font-family: "Outfit", sans-serif; }
+}
+
+::-webkit-scrollbar { width: 5px; }
+::-webkit-scrollbar-track { background: #f0f6fa; }
+::-webkit-scrollbar-thumb { background: #b8c8d4; border-radius: 3px; }

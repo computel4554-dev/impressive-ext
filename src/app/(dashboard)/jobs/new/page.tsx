@@ -1,0 +1,143 @@
+﻿"use client"
+import { useState } from "react"
+import { useRouter } from "next/navigation"
+
+const serviceTypes = [
+  { value: "pest_control",        label: "Pest Control" },
+  { value: "termite_inspection",  label: "Termite Inspection" },
+  { value: "wood_repair",         label: "Wood Repair" },
+  { value: "respray",             label: "Respray" },
+  { value: "roaches",             label: "Roaches" },
+  { value: "bees",                label: "Bees" },
+  { value: "complaint",           label: "Complaint" },
+  { value: "property_management", label: "Property Management" },
+  { value: "rodents",             label: "Rodents" },
+]
+
+export default function NewJobPage() {
+  const router = useRouter()
+  const [loading, setLoading] = useState(false)
+  const [error, setError] = useState("")
+
+  const [form, setForm] = useState({
+    customer_name: "", address: "", phone: "",
+    service_type: "pest_control", scheduled_date: "",
+    scheduled_time: "", duration: "60", priority: "normal", office_notes: "",
+  })
+
+  function set(field: string, value: string) {
+    setForm(prev => ({ ...prev, [field]: value }))
+  }
+
+  async function handleSubmit(e: React.FormEvent) {
+    e.preventDefault()
+    setLoading(true)
+    setError("")
+    try {
+      const res = await fetch("/api/jobs", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(form),
+      })
+      const data = await res.json()
+      if (!res.ok) throw new Error(data.error || "Something went wrong")
+      router.push("/jobs")
+      router.refresh()
+    } catch (err: any) {
+      setError(err.message)
+      setLoading(false)
+    }
+  }
+
+  const inputClass = "w-full px-3 py-2.5 rounded-lg border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white"
+  const labelClass = "block text-xs font-semibold text-slate-500 mb-1.5 uppercase tracking-wide"
+
+  return (
+    <div className="p-6 max-w-2xl">
+      <div className="mb-6">
+        <h1 className="text-2xl font-bold text-slate-900">New Job</h1>
+        <p className="text-sm text-slate-500 mt-0.5">Schedule a new service visit</p>
+      </div>
+      <form onSubmit={handleSubmit} className="space-y-5">
+        <div className="bg-white rounded-xl border border-slate-200 shadow-sm p-5 space-y-4">
+          <h2 className="font-semibold text-slate-700 text-sm uppercase tracking-wide">Customer</h2>
+          <div>
+            <label className={labelClass}>Customer Name *</label>
+            <input type="text" required value={form.customer_name}
+              onChange={e => set("customer_name", e.target.value)}
+              className={inputClass} placeholder="e.g. Garcia, Maria" />
+          </div>
+          <div className="grid grid-cols-2 gap-4">
+            <div>
+              <label className={labelClass}>Phone</label>
+              <input type="tel" value={form.phone} onChange={e => set("phone", e.target.value)}
+                className={inputClass} placeholder="(951) 555-0000" />
+            </div>
+            <div>
+              <label className={labelClass}>Address</label>
+              <input type="text" value={form.address} onChange={e => set("address", e.target.value)}
+                className={inputClass} placeholder="123 Main St" />
+            </div>
+          </div>
+        </div>
+        <div className="bg-white rounded-xl border border-slate-200 shadow-sm p-5 space-y-4">
+          <h2 className="font-semibold text-slate-700 text-sm uppercase tracking-wide">Service</h2>
+          <div className="grid grid-cols-2 gap-4">
+            <div>
+              <label className={labelClass}>Service Type *</label>
+              <select value={form.service_type} onChange={e => set("service_type", e.target.value)} className={inputClass}>
+                {serviceTypes.map(s => <option key={s.value} value={s.value}>{s.label}</option>)}
+              </select>
+            </div>
+            <div>
+              <label className={labelClass}>Priority</label>
+              <select value={form.priority} onChange={e => set("priority", e.target.value)} className={inputClass}>
+                <option value="normal">Normal</option>
+                <option value="high">High</option>
+                <option value="urgent">Urgent</option>
+              </select>
+            </div>
+          </div>
+          <div className="grid grid-cols-3 gap-4">
+            <div>
+              <label className={labelClass}>Date</label>
+              <input type="date" value={form.scheduled_date} onChange={e => set("scheduled_date", e.target.value)} className={inputClass} />
+            </div>
+            <div>
+              <label className={labelClass}>Time</label>
+              <input type="time" value={form.scheduled_time} onChange={e => set("scheduled_time", e.target.value)} className={inputClass} />
+            </div>
+            <div>
+              <label className={labelClass}>Duration</label>
+              <select value={form.duration} onChange={e => set("duration", e.target.value)} className={inputClass}>
+                <option value="30">30 min</option>
+                <option value="60">1 hour</option>
+                <option value="90">1.5 hours</option>
+                <option value="120">2 hours</option>
+                <option value="180">3 hours</option>
+                <option value="240">4 hours</option>
+              </select>
+            </div>
+          </div>
+        </div>
+        <div className="bg-white rounded-xl border border-slate-200 shadow-sm p-5">
+          <h2 className="font-semibold text-slate-700 text-sm uppercase tracking-wide mb-4">Notes</h2>
+          <textarea value={form.office_notes} onChange={e => set("office_notes", e.target.value)}
+            className={inputClass} rows={3} placeholder="Gate code, access instructions, special notes..." />
+        </div>
+        {error && <div className="px-4 py-3 rounded-lg bg-red-50 border border-red-200 text-sm text-red-700">{error}</div>}
+        <div className="flex gap-3">
+          <button type="button" onClick={() => router.back()}
+            className="px-5 py-2.5 rounded-lg border border-slate-200 text-sm font-semibold text-slate-600 bg-white">
+            Cancel
+          </button>
+          <button type="submit" disabled={loading}
+            className="px-6 py-2.5 rounded-lg text-sm font-semibold text-white"
+            style={{ background: "#1A56E8", opacity: loading ? 0.7 : 1 }}>
+            {loading ? "Creating..." : "Create Job"}
+          </button>
+        </div>
+      </form>
+    </div>
+  )
+}

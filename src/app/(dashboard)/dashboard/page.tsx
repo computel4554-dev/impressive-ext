@@ -1,0 +1,84 @@
+﻿import { createClient } from "@/lib/supabase/server"
+import { CalendarDays, Users, ClipboardList, CheckCircle2 } from "lucide-react"
+
+export default async function DashboardPage() {
+  const supabase = await createClient()
+  const today = new Date().toLocaleDateString("en-US", { weekday: "long", year: "numeric", month: "long", day: "numeric" })
+
+  const start = new Date(); start.setHours(0,0,0,0)
+  const end   = new Date(); end.setHours(23,59,59,999)
+
+  const [{ data: jobs }, { count: techCount }, { count: custCount }] = await Promise.all([
+    supabase.from("jobs").select("id,job_number,status,scheduled_at,service_type")
+      .gte("scheduled_at", start.toISOString()).lte("scheduled_at", end.toISOString()).order("scheduled_at"),
+    supabase.from("technicians").select("*", { count: "exact", head: true }).eq("active", true),
+    supabase.from("customers").select("*", { count: "exact", head: true }).eq("account_status", "active"),
+  ])
+
+  const todayJobs = jobs || []
+  const completed = todayJobs.filter((j: any) => j.status === "completed").length
+
+  const statusColor: Record<string,string> = {
+    completed:   "bg-green-100 text-green-700",
+    in_progress: "bg-blue-100 text-blue-700",
+    scheduled:   "bg-slate-100 text-slate-600",
+    pending:     "bg-yellow-100 text-yellow-700",
+    overdue:     "bg-red-100 text-red-700",
+    new:         "bg-slate-100 text-slate-500",
+  }
+
+  return (
+    <div className="p-6 space-y-6">
+      <div>
+        <h1 className="text-2xl font-bold text-slate-900">Dashboard</h1>
+        <p className="text-sm text-slate-500 mt-0.5">{today}</p>
+      </div>
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        {[
+          { label: "Jobs Today",  value: todayJobs.length, icon: CalendarDays, color: "#1A56E8" },
+          { label: "Completed",   value: completed,         icon: CheckCircle2, color: "#16a34a" },
+          { label: "Technicians", value: techCount || 0,   icon: Users,        color: "#7c3aed" },
+          { label: "Customers",   value: custCount || 0,   icon: ClipboardList,color: "#0891b2" },
+        ].map(({ label, value, icon: Icon, color }) => (
+          <div key={label} className="bg-white rounded-xl border border-slate-200 shadow-sm p-4">
+            <div className="flex items-center justify-between mb-3">
+              <p className="text-xs font-semibold text-slate-400 uppercase tracking-wide">{label}</p>
+              <div className="w-8 h-8 rounded-lg flex items-center justify-center" style={{ background: color + "18" }}>
+                <Icon className="h-4 w-4" style={{ color }} />
+              </div>
+            </div>
+            <p className="text-3xl font-bold text-slate-900">{value}</p>
+          </div>
+        ))}
+      </div>
+      <div className="bg-white rounded-xl border border-slate-200 shadow-sm">
+        <div className="px-5 py-4 border-b border-slate-100">
+          <h2 className="font-semibold text-slate-800">Today&apos;s Schedule</h2>
+        </div>
+        {todayJobs.length === 0 ? (
+          <div className="py-12 text-center text-slate-400">
+            <CalendarDays className="h-8 w-8 mx-auto mb-2 opacity-30" />
+            <p className="text-sm">No jobs scheduled for today</p>
+          </div>
+        ) : (
+          <div className="divide-y divide-slate-50">
+            {todayJobs.map((job: any) => (
+              <div key={job.id} className="flex items-center gap-4 px-5 py-3">
+                <span className="text-xs text-slate-400 w-16 shrink-0 font-mono">
+                  {job.scheduled_at ? new Date(job.scheduled_at).toLocaleTimeString("en-US",{ hour:"numeric", minute:"2-digit" }) : "--"}
+                </span>
+                <div className="flex-1">
+                  <p className="text-sm font-semibold text-slate-800">{job.job_number}</p>
+                  <p className="text-xs text-slate-400 mt-0.5">{job.service_type?.replace(/_/g," ")}</p>
+                </div>
+                <span className={`px-2.5 py-1 rounded-full text-xs font-semibold ${statusColor[job.status] || "bg-slate-100 text-slate-500"}`}>
+                  {job.status?.replace(/_/g," ")}
+                </span>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+    </div>
+  )
+}
