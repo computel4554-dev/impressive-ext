@@ -1,5 +1,5 @@
 "use client"
-import { useState } from "react"
+import { useState, useEffect, useRef } from "react"
 import { useRouter } from "next/navigation"
 
 const serviceTypes = [
@@ -18,6 +18,10 @@ export default function NewJobClient({ technicians }: { technicians: any[] }) {
   const router = useRouter()
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState("")
+  const [suggestions, setSuggestions] = useState<any[]>([])
+  const [showSuggestions, setShowSuggestions] = useState(false)
+  const [selectedCustomerId, setSelectedCustomerId] = useState<string | null>(null)
+  const suggestionsRef = useRef<HTMLDivElement>(null)
 
   const [form, setForm] = useState({
     customer_name: "", address: "", phone: "",
@@ -30,6 +34,32 @@ export default function NewJobClient({ technicians }: { technicians: any[] }) {
     setForm(prev => ({ ...prev, [field]: value }))
   }
 
+  // Search customers as user types
+  useEffect(() => {
+    if (form.customer_name.length < 2) {
+      setSuggestions([])
+      return
+    }
+    const timer = setTimeout(async () => {
+      const res = await fetch(`/api/customers/search?q=${encodeURIComponent(form.customer_name)}`)
+      const data = await res.json()
+      setSuggestions(data.customers || [])
+      setShowSuggestions(true)
+    }, 300)
+    return () => clearTimeout(timer)
+  }, [form.customer_name])
+
+  function selectCustomer(customer: any) {
+    setSelectedCustomerId(customer.id)
+    set("customer_name", customer.name)
+    if (customer.phone_primary) set("phone", customer.phone_primary)
+    if (customer.properties?.[0]?.address) {
+      set("address", customer.properties[0].address)
+    }
+    setShowSuggestions(false)
+    setSuggestions([])
+  }
+
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
     setLoading(true)
@@ -38,7 +68,7 @@ export default function NewJobClient({ technicians }: { technicians: any[] }) {
       const res = await fetch("/api/jobs", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(form),
+        body: JSON.stringify({ ...form, existing_customer_id: selectedCustomerId }),
       })
       const data = await res.json()
       if (!res.ok) throw new Error(data.error || "Something went wrong")
@@ -64,9 +94,33 @@ export default function NewJobClient({ technicians }: { technicians: any[] }) {
           <h2 className="font-semibold text-slate-700 text-sm uppercase tracking-wide">Customer</h2>
           <div>
             <label className={labelClass}>Customer Name *</label>
-            <input type="text" required value={form.customer_name}
-              onChange={e => set("customer_name", e.target.value)}
-              className={inputClass} placeholder="e.g. Garcia, Maria" />
+            <div className="relative">
+              <input type="text" required value={form.customer_name}
+                onChange={e => { set("customer_name", e.target.value); setSelectedCustomerId(null) }}
+                onFocus={() => suggestions.length > 0 && setShowSuggestions(true)}
+                className={inputClass} placeholder="Type to search existing customers..." />
+              {showSuggestions && suggestions.length > 0 && (
+                <div ref={suggestionsRef}
+                  className="absolute z-10 w-full bg-white border border-slate-200 rounded-lg shadow-lg mt-1 max-h-48 overflow-y-auto">
+                  {suggestions.map((c: any) => (
+                    <button key={c.id} type="button"
+                      onClick={() => selectCustomer(c)}
+                      className="w-full text-left px-4 py-3 hover:bg-blue-50 transition-colors border-b border-slate-50 last:border-0">
+                      <p className="font-semibold text-slate-800 text-sm">{c.name}</p>
+                      <p className="text-xs text-slate-400">{c.phone_primary} · {c.properties?.[0]?.address}</p>
+                    </button>
+                  ))}
+                  <button type="button"
+                    onClick={() => { setShowSuggestions(false); setSelectedCustomerId(null) }}
+                    className="w-full text-left px-4 py-3 text-xs text-blue-600 font-semibold hover:bg-blue-50">
+                    + Create new customer: "{form.customer_name}"
+                  </button>
+                </div>
+              )}
+            </div>
+            {selectedCustomerId && (
+              <p className="text-xs text-green-600 mt-1 font-semibold">✓ Existing customer selected</p>
+            )}
           </div>
           <div className="grid grid-cols-2 gap-4">
             <div>
