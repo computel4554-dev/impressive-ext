@@ -1,5 +1,6 @@
 ﻿import { NextRequest, NextResponse } from "next/server"
 import { createAdminClient } from "@/lib/supabase/admin"
+import { syncJobToCalendar } from "@/lib/google-calendar"
 
 export async function POST(request: NextRequest) {
   try {
@@ -56,7 +57,7 @@ export async function POST(request: NextRequest) {
     }
 
     // 4. Create job
-    const { error: jobErr } = await supabase.from("jobs").insert({
+    const { data: newJob, error: jobErr } = await supabase.from("jobs").insert({
       customer_id: customerId,
       property_id: propertyId,
       service_type,
@@ -66,10 +67,41 @@ export async function POST(request: NextRequest) {
       estimated_duration_min: parseInt(duration),
       office_notes: office_notes || null,
       technician_id: technician_id || null,
-    })
+    }).select("id,job_number").single()
 
-    if (jobErr) return NextResponse.json(
-      { error: "Could not create job: " + jobErr.message }, { status: 500 })
+    if (jobErr || !newJob) return NextResponse.json(
+      { error: "Could not create job: " + jobErr?.message }, { status: 500 })
+
+    // 5. Sync to Google Calendar if scheduled
+    if (scheduledAt) {
+      let techName: string | undefined
+      if (technician_id) {
+        const { data: tech } = await supabase
+          .from("technicians")
+          .select("users(full_name)")
+          .eq("id", technician_id)
+          .single()
+        techName = (tech?.users as any)?.full_name
+      }
+
+      const gcalEventId = await syncJobToCalendar({
+        id: newJob.id,
+        job_number: newJob.job_number,
+        service_type,
+        scheduled_at: scheduledAt,
+        estimated_duration_min: parseInt(duration),
+        office_notes,
+        customer_name: customer_name.trim(),
+        address: address?.trim(),
+        technician_name: techName,
+      })
+
+      if (gcalEventId) {
+        await supabase.from("jobs")
+          .update({ gcal_event_id: gcalEventId })
+          .eq("id", newJob.id)
+      }
+    }
 
     return NextResponse.json({ success: true })
   } catch (err: any) {
