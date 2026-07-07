@@ -24,7 +24,7 @@ export default function MyJobsClient({ jobs, technicianId, userName }: {
   const [updating, setUpdating] = useState<string | null>(null)
   const [notes, setNotes] = useState<Record<string,string>>({})
   const [saved, setSaved] = useState<string | null>(null)
-
+const [jobStatuses, setJobStatuses] = useState<Record<string,string>>({})
   const today = new Date().toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" })
   const todayJobs = jobs.filter(j => {
     const d = new Date(j.scheduled_at)
@@ -42,14 +42,16 @@ export default function MyJobsClient({ jobs, technicianId, userName }: {
     try {
       const body: any = { status }
       if (notes[jobId]) body.technician_notes = notes[jobId]
-      await fetch(`/api/jobs/${jobId}`, {
+      const res = await fetch(`/api/jobs/${jobId}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(body),
       })
+      if (!res.ok) throw new Error("Failed to update")
+      setJobStatuses(prev => ({ ...prev, [jobId]: status }))
       setSaved(jobId)
       setTimeout(() => setSaved(null), 2000)
-      window.location.reload()
+      setExpandedJob(null)
     } finally {
       setUpdating(null)
     }
@@ -59,13 +61,13 @@ export default function MyJobsClient({ jobs, technicianId, userName }: {
     const expanded = expandedJob === job.id
     const customer = job.customers as any
     const property = job.customer_properties as any
-    const isCompleted = job.status === "completed"
+    const currentStatus = jobStatuses[job.id] || job.status
     const time = job.scheduled_at
       ? new Date(job.scheduled_at).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })
       : "—"
 
     return (
-      <div className={`bg-white rounded-2xl border shadow-sm overflow-hidden transition-all ${isCompleted ? "opacity-60" : "border-slate-200"} ${job.status === "in_progress" ? "border-blue-400 ring-2 ring-blue-100" : ""}`}>
+      <div className={`bg-white rounded-2xl border shadow-sm overflow-hidden transition-all ${isCompleted ? "opacity-60" : "border-slate-200"} ${current.status === "in_progress" ? "border-blue-400 ring-2 ring-blue-100" : ""}`}>
         <div className="p-4">
           <div className="flex items-start gap-3">
             <div className="text-center bg-slate-900 rounded-xl px-3 py-2 shrink-0">
@@ -78,8 +80,8 @@ export default function MyJobsClient({ jobs, technicianId, userName }: {
               </div>
               <p className="text-sm text-slate-500">{serviceLabels[job.service_type] || job.service_type}</p>
               <div className="flex items-center gap-2 mt-2">
-                <span className={`px-2.5 py-1 rounded-full text-xs font-semibold ${statusColor[job.status] || "bg-slate-100 text-slate-500"}`}>
-                  {job.status?.replace(/_/g, " ")}
+                <span className={`px-2.5 py-1 rounded-full text-xs font-semibold ${statusColor[current.status] || "bg-slate-100 text-slate-500"}`}>
+                  {current.status?.replace(/_/g, " ")}
                 </span>
               </div>
             </div>
