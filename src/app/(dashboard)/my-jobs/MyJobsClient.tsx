@@ -1,8 +1,8 @@
 "use client"
-import { useState, useRef } from "react"
-
-import { MapPin, Phone, Clock, CheckCircle2, ChevronDown, ChevronUp } from "lucide-react"
+import { useState } from "react"
+import { MapPin, Phone, CheckCircle2, ChevronDown, ChevronUp, Camera } from "lucide-react"
 import { PhotoUpload } from "./PhotoUpload"
+
 const statusColor: Record<string,string> = {
   scheduled:   "bg-blue-100 text-blue-700",
   in_progress: "bg-indigo-100 text-indigo-700",
@@ -24,17 +24,27 @@ export default function MyJobsClient({ jobs, technicianId, userName }: {
   const [updating, setUpdating] = useState<string | null>(null)
   const [notes, setNotes] = useState<Record<string,string>>({})
   const [saved, setSaved] = useState<string | null>(null)
-const [jobStatuses, setJobStatuses] = useState<Record<string,string>>({})
+  const [jobStatuses, setJobStatuses] = useState<Record<string,string>>({})
+
   const today = new Date().toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" })
+
   const todayJobs = jobs.filter(j => {
     const d = new Date(j.scheduled_at)
     const t = new Date()
     return d.getDate() === t.getDate() && d.getMonth() === t.getMonth()
   })
+
   const upcomingJobs = jobs.filter(j => {
     const d = new Date(j.scheduled_at)
     const t = new Date()
-    return d.getDate() !== t.getDate() || d.getMonth() !== t.getMonth()
+    return d > t && (d.getDate() !== t.getDate() || d.getMonth() !== t.getMonth())
+  })
+
+  const pastJobs = jobs.filter(j => {
+    const d = new Date(j.scheduled_at)
+    const t = new Date()
+    t.setHours(0,0,0,0)
+    return d < t
   })
 
   async function updateStatus(jobId: string, status: string) {
@@ -58,16 +68,17 @@ const [jobStatuses, setJobStatuses] = useState<Record<string,string>>({})
   }
 
   function JobCard({ job }: { job: any }) {
+    const currentStatus = jobStatuses[job.id] || job.status
     const expanded = expandedJob === job.id
     const customer = job.customers as any
     const property = job.customer_properties as any
-    const currentStatus = jobStatuses[job.id] || job.status
+    const isCompleted = currentStatus === "completed"
     const time = job.scheduled_at
       ? new Date(job.scheduled_at).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })
       : "—"
 
     return (
-      <div className={`bg-white rounded-2xl border shadow-sm overflow-hidden transition-all ${isCompleted ? "opacity-60" : "border-slate-200"} ${current.status === "in_progress" ? "border-blue-400 ring-2 ring-blue-100" : ""}`}>
+      <div className={`bg-white rounded-2xl border shadow-sm overflow-hidden ${isCompleted ? "opacity-60" : ""} ${currentStatus === "in_progress" ? "border-blue-400 ring-2 ring-blue-100" : "border-slate-200"}`}>
         <div className="p-4">
           <div className="flex items-start gap-3">
             <div className="text-center bg-slate-900 rounded-xl px-3 py-2 shrink-0">
@@ -80,9 +91,12 @@ const [jobStatuses, setJobStatuses] = useState<Record<string,string>>({})
               </div>
               <p className="text-sm text-slate-500">{serviceLabels[job.service_type] || job.service_type}</p>
               <div className="flex items-center gap-2 mt-2">
-                <span className={`px-2.5 py-1 rounded-full text-xs font-semibold ${statusColor[current.status] || "bg-slate-100 text-slate-500"}`}>
-                  {current.status?.replace(/_/g, " ")}
+                <span className={`px-2.5 py-1 rounded-full text-xs font-semibold ${statusColor[currentStatus] || "bg-slate-100 text-slate-500"}`}>
+                  {currentStatus?.replace(/_/g, " ")}
                 </span>
+                {saved === job.id && (
+                  <span className="text-xs text-green-600 font-semibold">✓ Saved!</span>
+                )}
               </div>
             </div>
             <button onClick={() => setExpandedJob(expanded ? null : job.id)}
@@ -94,8 +108,8 @@ const [jobStatuses, setJobStatuses] = useState<Record<string,string>>({})
           {property?.address && (
             <div className="flex items-center gap-2 mt-3 bg-slate-50 rounded-lg px-3 py-2">
               <MapPin className="h-3.5 w-3.5 text-slate-400 shrink-0" />
-              <p className="text-sm text-slate-600">{property.address}, {property.city}</p>
-              <a href={`https://maps.google.com/?q=${encodeURIComponent(property.address + " " + property.city + " " + property.state)}`}
+              <p className="text-sm text-slate-600 truncate">{property.address}, {property.city}</p>
+              <a href={`https://maps.google.com/?q=${encodeURIComponent((property.address || "") + " " + (property.city || "") + " " + (property.state || ""))}`}
                 target="_blank" rel="noopener noreferrer"
                 className="ml-auto text-xs font-semibold text-blue-600 shrink-0">
                 Navigate →
@@ -129,12 +143,13 @@ const [jobStatuses, setJobStatuses] = useState<Record<string,string>>({})
 
             <div>
               <label className="block text-xs font-semibold text-slate-500 uppercase tracking-wide mb-1.5">
-<div>
-  <label className="block text-xs font-semibold text-slate-500 uppercase tracking-wide mb-1.5">
-    Photos
-  </label>
-  <PhotoUpload jobId={job.id} />
-</div>
+                Photos
+              </label>
+              <PhotoUpload jobId={job.id} />
+            </div>
+
+            <div>
+              <label className="block text-xs font-semibold text-slate-500 uppercase tracking-wide mb-1.5">
                 Your Notes
               </label>
               <textarea
@@ -146,7 +161,7 @@ const [jobStatuses, setJobStatuses] = useState<Record<string,string>>({})
             </div>
 
             <div className="flex gap-2">
-              {job.status === "scheduled" || job.status === "pending" ? (
+              {(currentStatus === "scheduled" || currentStatus === "pending") && (
                 <button
                   onClick={() => updateStatus(job.id, "in_progress")}
                   disabled={updating === job.id}
@@ -154,15 +169,16 @@ const [jobStatuses, setJobStatuses] = useState<Record<string,string>>({})
                   style={{ background: "#1A56E8", opacity: updating === job.id ? 0.7 : 1 }}>
                   {updating === job.id ? "Updating..." : "📍 Check In — Start Job"}
                 </button>
-              ) : job.status === "in_progress" ? (
+              )}
+              {currentStatus === "in_progress" && (
                 <button
                   onClick={() => updateStatus(job.id, "completed")}
                   disabled={updating === job.id}
                   className="flex-1 py-3 rounded-xl text-sm font-bold text-white"
                   style={{ background: "#16a34a", opacity: updating === job.id ? 0.7 : 1 }}>
-                  {saved === job.id ? "✓ Saved!" : updating === job.id ? "Saving..." : "✅ Mark as Complete"}
+                  {updating === job.id ? "Saving..." : "✅ Mark as Complete"}
                 </button>
-              ) : null}
+              )}
             </div>
           </div>
         )}
@@ -179,7 +195,9 @@ const [jobStatuses, setJobStatuses] = useState<Record<string,string>>({})
 
       {todayJobs.length > 0 && (
         <div className="space-y-3">
-          <h2 className="text-xs font-bold text-slate-400 uppercase tracking-wide">Today — {todayJobs.length} job{todayJobs.length !== 1 ? "s" : ""}</h2>
+          <h2 className="text-xs font-bold text-slate-400 uppercase tracking-wide">
+            Today — {todayJobs.length} job{todayJobs.length !== 1 ? "s" : ""}
+          </h2>
           {todayJobs.map(job => <JobCard key={job.id} job={job} />)}
         </div>
       )}
@@ -188,6 +206,13 @@ const [jobStatuses, setJobStatuses] = useState<Record<string,string>>({})
         <div className="space-y-3">
           <h2 className="text-xs font-bold text-slate-400 uppercase tracking-wide">Upcoming</h2>
           {upcomingJobs.map(job => <JobCard key={job.id} job={job} />)}
+        </div>
+      )}
+
+      {pastJobs.length > 0 && (
+        <div className="space-y-3">
+          <h2 className="text-xs font-bold text-slate-400 uppercase tracking-wide">Recent</h2>
+          {pastJobs.map(job => <JobCard key={job.id} job={job} />)}
         </div>
       )}
 
