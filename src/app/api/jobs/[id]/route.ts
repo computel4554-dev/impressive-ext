@@ -1,22 +1,71 @@
 import { NextRequest, NextResponse } from "next/server"
 import { createAdminClient } from "@/lib/supabase/admin"
 
-export async function PATCH(request: NextRequest, { params }: { params: { id: string } }) {
+export async function POST(request: NextRequest) {
   try {
     const supabase = createAdminClient()
     const body = await request.json()
-    const { status, technician_id, office_notes } = body
+    const { customer_name, phone, address, service_type, scheduled_date,
+            scheduled_time, duration, priority, office_notes, technician_id } = body
 
-    const { error } = await supabase
-      .from("jobs")
-      .update({
-        status,
-        technician_id: technician_id || null,
-        office_notes
-      })
-      .eq("id", params.id)
+    // 1. Find or create customer
+    const { data: existing } = await supabase
+      .from("customers")
+      .select("id")
+      .ilike("name", customer_name.trim())
+      .limit(1)
 
-    if (error) return NextResponse.json({ error: error.message }, { status: 500 })
+    let customerId: string
+
+    if (existing && existing.length > 0) {
+      customerId = existing[0].id
+    } else {
+      const { data: newCustomer, error: custErr } = await supabase
+        .from("customers")
+        .insert({ name: customer_name.trim(), phone_primary: phone || null,
+                  account_status: "active", customer_type: "residential" })
+        .select("id")
+        .single()
+      if (custErr || !newCustomer) return NextResponse.json(
+        { error: "Could not create customer: " + custErr?.message }, { status: 500 })
+      customerId = newCustomer.id
+    }
+
+    // 2. Create property if address provided
+    let propertyId: string | null = null
+    if (address?.trim()) {
+      const { data: prop } = await supabase
+        .from("customer_properties")
+        .insert({ customer_id: customerId, address: address.trim(),
+                  city: "Ontario", state: "CA", zip: "", is_primary: true })
+        .select("id")
+        .single()
+      if (prop) propertyId = prop.id
+    }
+
+    // 3. Build scheduled_at
+    let scheduledAt: string | null = null
+    if (scheduled_date) {
+      const time = scheduled_time || "08:00"
+      scheduledAt = new Date(`${scheduled_date}T${time}`).toISOString()
+    }
+
+    // 4. Create job
+    const { error: jobErr } = await supabase.from("jobs").insert({
+      customer_id: customerId,
+      property_id: propertyId,
+      service_type,
+      status: scheduledAt ? "scheduled" : "pending",
+      priority,
+      scheduled_at: scheduledAt,
+      estimated_duration_min: parseInt(duration),
+      office_notes: office_notes || null,
+      technician_id: technician_id || null,
+    })
+
+    if (jobErr) return NextResponse.json(
+      { error: "Could not create job: " + jobErr.message }, { status: 500 })
+
     return NextResponse.json({ success: true })
   } catch (err: any) {
     return NextResponse.json({ error: err.message }, { status: 500 })
