@@ -1,4 +1,5 @@
 ﻿import { Sidebar } from "@/components/layout/Sidebar"
+import { MobileNav } from "@/components/layout/MobileNav"
 import { createClient } from "@/lib/supabase/server"
 
 async function getUserProfile() {
@@ -29,14 +30,23 @@ async function getUserProfile() {
 
 export default async function DashboardLayout({ children }: { children: React.ReactNode }) {
   const user = await getUserProfile()
+  const isTech = user?.role === "technician"
+
   return (
-    <div className="flex min-h-screen bg-slate-50">
-      <Sidebar
-        role={user?.role || "dispatcher"}
-        userName={user?.full_name || ""}
-        technicianId={user?.technicianId || null}
-      />
-      <main className="flex-1 overflow-auto">{children}</main>
+    <div className={`flex min-h-screen bg-slate-50 ${isTech ? "flex-col" : ""}`}>
+      {!isTech && (
+        <Sidebar
+          role={user?.role || "dispatcher"}
+          userName={user?.full_name || ""}
+          technicianId={user?.technicianId || null}
+        />
+      )}
+      <main className={`flex-1 overflow-auto ${isTech ? "pb-20" : ""}`}>
+        {children}
+      </main>
+      {isTech && (
+        <MobileNav userName={user?.full_name || ""} />
+      )}
     </div>
   )
 }
