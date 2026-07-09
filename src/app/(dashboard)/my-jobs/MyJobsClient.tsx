@@ -17,7 +17,6 @@ const serviceLabels: Record<string,string> = {
   rodents: "Rodents",
 }
 
-// ── JobCard is OUTSIDE MyJobsClient to prevent re-render on keystroke ──────────
 interface JobCardProps {
   job: any
   currentStatus: string
@@ -43,7 +42,7 @@ function JobCard({
     : "—"
 
   return (
-    <div className={`bg-white rounded-2xl border shadow-sm overflow-hidden ${isCompleted ? "opacity-60" : ""} ${currentStatus === "in_progress" ? "border-blue-400 ring-2 ring-blue-100" : "border-slate-200"}`}>
+    <div className={`bg-white rounded-2xl border shadow-sm overflow-hidden transition-all ${isCompleted ? "opacity-50" : ""} ${currentStatus === "in_progress" ? "border-blue-400 ring-2 ring-blue-100" : "border-slate-200"}`}>
       <div className="p-4">
         <div className="flex items-start gap-3">
           <div className="text-center bg-slate-900 rounded-xl px-3 py-2 shrink-0">
@@ -62,25 +61,29 @@ function JobCard({
               {saved && <span className="text-xs text-green-600 font-semibold">✓ Saved!</span>}
             </div>
           </div>
-          <button onClick={onToggle}
-            className="w-8 h-8 rounded-full flex items-center justify-center hover:bg-slate-100 shrink-0">
-            {expanded ? <ChevronUp className="h-4 w-4 text-slate-400" /> : <ChevronDown className="h-4 w-4 text-slate-400" />}
-          </button>
+          {!isCompleted && (
+            <button onClick={onToggle}
+              className="w-8 h-8 rounded-full flex items-center justify-center hover:bg-slate-100 shrink-0">
+              {expanded ? <ChevronUp className="h-4 w-4 text-slate-400" /> : <ChevronDown className="h-4 w-4 text-slate-400" />}
+            </button>
+          )}
         </div>
 
         {property?.address && (
           <div className="flex items-center gap-2 mt-3 bg-slate-50 rounded-lg px-3 py-2">
             <MapPin className="h-3.5 w-3.5 text-slate-400 shrink-0" />
             <p className="text-sm text-slate-600 truncate">{property.address}, {property.city}</p>
-            <a href={`https://maps.google.com/?q=${encodeURIComponent((property.address || "") + " " + (property.city || "") + " " + (property.state || ""))}`}
-              target="_blank" rel="noopener noreferrer"
-              className="ml-auto text-xs font-semibold text-blue-600 shrink-0">
-              Navigate →
-            </a>
+            {!isCompleted && (
+              <a href={`https://maps.google.com/?q=${encodeURIComponent((property.address || "") + " " + (property.city || "") + " " + (property.state || ""))}`}
+                target="_blank" rel="noopener noreferrer"
+                className="ml-auto text-xs font-semibold text-blue-600 shrink-0">
+                Navigate →
+              </a>
+            )}
           </div>
         )}
 
-        {property?.access_notes && (
+        {property?.access_notes && !isCompleted && (
           <div className="mt-2 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2 text-xs text-amber-700">
             🔑 {property.access_notes}
           </div>
@@ -145,7 +148,6 @@ function JobCard({
   )
 }
 
-// ── Main component ─────────────────────────────────────────────────────────────
 export default function MyJobsClient({ jobs, technicianId, userName }: {
   jobs: any[], technicianId: string, userName: string
 }) {
@@ -157,8 +159,7 @@ export default function MyJobsClient({ jobs, technicianId, userName }: {
 
   const today = new Date().toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" })
 
-  const now = new Date()
-  now.setHours(0,0,0,0)
+  const getStatus = (job: any) => jobStatuses[job.id] || job.status
 
   const todayJobs = jobs.filter(j => {
     const d = new Date(j.scheduled_at)
@@ -170,13 +171,16 @@ export default function MyJobsClient({ jobs, technicianId, userName }: {
     const d = new Date(j.scheduled_at)
     const t = new Date()
     t.setHours(0,0,0,0)
-    const tomorrow = new Date(t); tomorrow.setDate(t.getDate() + 1)
-    return d >= tomorrow
+    const tomorrow = new Date(t)
+    tomorrow.setDate(t.getDate() + 1)
+    return d >= tomorrow && getStatus(j) !== "completed"
   })
 
   const pastJobs = jobs.filter(j => {
     const d = new Date(j.scheduled_at)
-    return d < now
+    const now = new Date()
+    now.setHours(0,0,0,0)
+    return d < now && getStatus(j) !== "completed"
   })
 
   const handleNoteChange = useCallback((jobId: string, val: string) => {
@@ -208,7 +212,7 @@ export default function MyJobsClient({ jobs, technicianId, userName }: {
       <JobCard
         key={job.id}
         job={job}
-        currentStatus={jobStatuses[job.id] || job.status}
+        currentStatus={getStatus(job)}
         expanded={expandedJob === job.id}
         note={notes[job.id] || ""}
         saving={updating === job.id}
@@ -221,6 +225,9 @@ export default function MyJobsClient({ jobs, technicianId, userName }: {
     ))
   }
 
+  const completedToday = todayJobs.filter(j => getStatus(j) === "completed")
+  const activeToday = todayJobs.filter(j => getStatus(j) !== "completed")
+
   return (
     <div className="p-4 space-y-5 max-w-lg mx-auto">
       <div>
@@ -228,12 +235,21 @@ export default function MyJobsClient({ jobs, technicianId, userName }: {
         <p className="text-sm text-slate-500 mt-0.5">{today}</p>
       </div>
 
-      {todayJobs.length > 0 && (
+      {activeToday.length > 0 && (
         <div className="space-y-3">
           <h2 className="text-xs font-bold text-slate-400 uppercase tracking-wide">
-            Today — {todayJobs.length} job{todayJobs.length !== 1 ? "s" : ""}
+            Today — {activeToday.length} remaining
           </h2>
-          {renderJobs(todayJobs)}
+          {renderJobs(activeToday)}
+        </div>
+      )}
+
+      {completedToday.length > 0 && (
+        <div className="space-y-3">
+          <h2 className="text-xs font-bold text-green-500 uppercase tracking-wide">
+            ✓ Completed today — {completedToday.length}
+          </h2>
+          {renderJobs(completedToday)}
         </div>
       )}
 

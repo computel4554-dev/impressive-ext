@@ -24,6 +24,7 @@ export default async function MyJobsPage() {
 
   if (!tech) redirect("/dashboard")
 
+  // Show jobs from 3 days ago to 14 days ahead
   const from = new Date()
   from.setDate(from.getDate() - 3)
   from.setHours(0,0,0,0)
@@ -38,7 +39,6 @@ export default async function MyJobsPage() {
     .eq("technician_id", tech.id)
     .gte("scheduled_at", from.toISOString())
     .lte("scheduled_at", to.toISOString())
-    .neq("status", "cancelled")
     .order("scheduled_at")
 
   const allJobs = jobs || []
