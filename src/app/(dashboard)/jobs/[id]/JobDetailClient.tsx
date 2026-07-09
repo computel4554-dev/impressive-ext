@@ -58,9 +58,16 @@ export default function JobDetailClient({ job, technicians }: { job: any, techni
     try {
       let scheduledAt = job.scheduled_at
       if (schedDate) {
-        const time = schedTime || "08:00"
-        scheduledAt = new Date(`${schedDate}T${time}`).toISOString()
-      }
+  const time = schedTime || "08:00"
+  // Build date in Pacific time to avoid UTC offset issues
+  const [year, month, day] = schedDate.split("-").map(Number)
+  const [hours, minutes] = time.split(":").map(Number)
+  const d = new Date(year, month - 1, day, hours, minutes, 0)
+  // Offset for America/Los_Angeles (UTC-7 PDT / UTC-8 PST)
+  const offset = d.getTimezoneOffset()
+  const utc = new Date(d.getTime() - offset * 60000)
+  scheduledAt = utc.toISOString()
+}
 
       const res = await fetch(`/api/jobs/${job.id}`, {
         method: "PATCH",
