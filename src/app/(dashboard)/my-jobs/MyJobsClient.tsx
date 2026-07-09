@@ -8,6 +8,7 @@ const statusColor: Record<string,string> = {
   in_progress: "bg-indigo-100 text-indigo-700",
   completed:   "bg-green-100 text-green-700",
   pending:     "bg-yellow-100 text-yellow-700",
+  rescheduled: "bg-purple-100 text-purple-700",
 }
 
 const serviceLabels: Record<string,string> = {
@@ -37,16 +38,22 @@ function JobCard({
   const customer = job.customers as any
   const property = job.customer_properties as any
   const isCompleted = currentStatus === "completed"
-  const time = job.scheduled_at
-    ? new Date(job.scheduled_at).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })
+
+  const scheduledDate = job.scheduled_at ? new Date(job.scheduled_at) : null
+  const time = scheduledDate
+    ? scheduledDate.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })
     : "—"
+  const dateLabel = scheduledDate
+    ? scheduledDate.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" })
+    : ""
 
   return (
     <div className={`bg-white rounded-2xl border shadow-sm overflow-hidden transition-all ${isCompleted ? "opacity-50" : ""} ${currentStatus === "in_progress" ? "border-blue-400 ring-2 ring-blue-100" : "border-slate-200"}`}>
       <div className="p-4">
         <div className="flex items-start gap-3">
           <div className="text-center bg-slate-900 rounded-xl px-3 py-2 shrink-0">
-            <p className="text-xs text-white/50 font-mono">{time}</p>
+            <p className="text-xs text-white/50 font-mono">{dateLabel}</p>
+            <p className="text-xs text-white font-mono font-bold">{time}</p>
           </div>
           <div className="flex-1 min-w-0">
             <div className="flex items-center gap-2 mb-1">
@@ -127,7 +134,7 @@ function JobCard({
           </div>
 
           <div className="flex gap-2">
-            {(currentStatus === "scheduled" || currentStatus === "pending") && (
+            {(currentStatus === "scheduled" || currentStatus === "pending" || currentStatus === "rescheduled") && (
               <button onClick={onCheckIn} disabled={saving}
                 className="flex-1 py-3 rounded-xl text-sm font-bold text-white"
                 style={{ background: "#1A56E8", opacity: saving ? 0.7 : 1 }}>
