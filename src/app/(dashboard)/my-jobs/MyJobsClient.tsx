@@ -1,18 +1,15 @@
 "use client"
-import { useState } from "react"
-import { useRouter } from "next/navigation"
-import { ArrowLeft, MapPin, Phone, Clock } from "lucide-react"
-import { PhotosSection } from "./PhotosSection"
+import { useState, useCallback } from "react"
+import { MapPin, Phone, CheckCircle2, ChevronDown, ChevronUp } from "lucide-react"
+import { PhotoUpload } from "./PhotoUpload"
 
-const statusOptions = [
-  { value: "pending",        label: "Pending",        color: "bg-yellow-100 text-yellow-800 border-yellow-300" },
-  { value: "scheduled",      label: "Scheduled",      color: "bg-blue-100 text-blue-800 border-blue-300" },
-  { value: "in_progress",    label: "In Progress",    color: "bg-indigo-100 text-indigo-800 border-indigo-300" },
-  { value: "completed",      label: "Completed",      color: "bg-green-100 text-green-800 border-green-300" },
-  { value: "cancelled",      label: "Cancelled",      color: "bg-red-100 text-red-800 border-red-300" },
-  { value: "needs_followup", label: "Needs Follow-up",color: "bg-orange-100 text-orange-800 border-orange-300" },
-  { value: "rescheduled",    label: "Rescheduled",    color: "bg-purple-100 text-purple-800 border-purple-300" },
-]
+const statusColor: Record<string,string> = {
+  scheduled:   "bg-blue-100 text-blue-700",
+  in_progress: "bg-indigo-100 text-indigo-700",
+  completed:   "bg-green-100 text-green-700",
+  pending:     "bg-yellow-100 text-yellow-700",
+  rescheduled: "bg-purple-100 text-purple-700",
+}
 
 const serviceLabels: Record<string,string> = {
   pest_control: "Pest Control", termite_inspection: "Termite Inspection",
@@ -21,210 +18,269 @@ const serviceLabels: Record<string,string> = {
   rodents: "Rodents",
 }
 
-function getLocalDate(isoString: string) {
-  if (!isoString) return ""
-  const d = new Date(isoString)
-  return d.toLocaleDateString("en-CA") // YYYY-MM-DD
+interface JobCardProps {
+  job: any
+  currentStatus: string
+  expanded: boolean
+  note: string
+  saving: boolean
+  saved: boolean
+  onToggle: () => void
+  onNoteChange: (val: string) => void
+  onCheckIn: () => void
+  onComplete: () => void
 }
 
-function getLocalTime(isoString: string) {
-  if (!isoString) return ""
-  const d = new Date(isoString)
-  const hours = String(d.getHours()).padStart(2, "0")
-  const minutes = String(d.getMinutes()).padStart(2, "0")
-  return `${hours}:${minutes}`
-}
-
-export default function JobDetailClient({ job, technicians }: { job: any, technicians: any[] }) {
-  const router = useRouter()
-  const [status, setStatus] = useState(job.status)
-  const [techId, setTechId] = useState(job.technicians?.id || "")
-  const [notes, setNotes] = useState(job.office_notes || "")
-  const [saving, setSaving] = useState(false)
-  const [saved, setSaved] = useState(false)
-  const [error, setError] = useState("")
-  const [schedDate, setSchedDate] = useState(getLocalDate(job.scheduled_at))
-  const [schedTime, setSchedTime] = useState(getLocalTime(job.scheduled_at))
-  const [duration, setDuration] = useState(String(job.estimated_duration_min || 60))
-
-  const currentStatus = statusOptions.find(s => s.value === status)
+function JobCard({
+  job, currentStatus, expanded, note, saving, saved,
+  onToggle, onNoteChange, onCheckIn, onComplete
+}: JobCardProps) {
   const customer = job.customers as any
   const property = job.customer_properties as any
+  const isCompleted = currentStatus === "completed"
 
-  async function handleSave() {
-    setSaving(true)
-    setError("")
-    try {
-      let scheduledAt = job.scheduled_at
-      if (schedDate) {
-        const time = schedTime || "08:00"
-        scheduledAt = new Date(`${schedDate}T${time}`).toISOString()
-      }
-
-      const res = await fetch(`/api/jobs/${job.id}`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          status,
-          technician_id: techId || null,
-          office_notes: notes,
-          scheduled_at: scheduledAt,
-          estimated_duration_min: parseInt(duration),
-        }),
-      })
-      const data = await res.json()
-      if (!res.ok) throw new Error(data.error)
-      setSaved(true)
-      setTimeout(() => setSaved(false), 2000)
-      router.refresh()
-    } catch (err: any) {
-      setError(err.message)
-    } finally {
-      setSaving(false)
-    }
-  }
-
-  const inputClass = "w-full px-3 py-2.5 rounded-lg border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white"
-  const labelClass = "block text-xs font-semibold text-slate-500 mb-1.5 uppercase tracking-wide"
+  const scheduledDate = job.scheduled_at ? new Date(job.scheduled_at) : null
+  const time = scheduledDate
+    ? scheduledDate.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })
+    : "—"
+  const dateLabel = scheduledDate
+    ? scheduledDate.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" })
+    : ""
 
   return (
-    <div className="p-6 max-w-3xl space-y-5">
-      <div className="flex items-center gap-3">
-        <button onClick={() => router.back()}
-          className="w-8 h-8 rounded-full flex items-center justify-center hover:bg-slate-100 transition-colors">
-          <ArrowLeft className="h-4 w-4 text-slate-600" />
-        </button>
-        <div className="flex-1">
-          <div className="flex items-center gap-3">
-            <h1 className="text-xl font-bold text-slate-900">{job.job_number}</h1>
-            <span className={`px-2.5 py-1 rounded-full text-xs font-semibold border ${currentStatus?.color || "bg-slate-100 text-slate-600"}`}>
-              {currentStatus?.label || status}
-            </span>
+    <div className={`bg-white rounded-2xl border shadow-sm overflow-hidden transition-all ${isCompleted ? "opacity-50" : ""} ${currentStatus === "in_progress" ? "border-blue-400 ring-2 ring-blue-100" : "border-slate-200"}`}>
+      <div className="p-4">
+        <div className="flex items-start gap-3">
+          <div className="text-center bg-slate-900 rounded-xl px-3 py-2 shrink-0">
+            <p className="text-xs text-white/50 font-mono">{dateLabel}</p>
+            <p className="text-xs text-white font-mono font-bold">{time}</p>
           </div>
-          <p className="text-sm text-slate-500 mt-0.5">{serviceLabels[job.service_type] || job.service_type}</p>
-        </div>
-      </div>
-
-      <div className="grid grid-cols-2 gap-4">
-        <div className="bg-white rounded-xl border border-slate-200 shadow-sm p-5 space-y-3">
-          <h2 className="text-xs font-bold text-slate-400 uppercase tracking-wide">Customer</h2>
-          <p className="font-bold text-slate-900 text-lg">{customer?.name}</p>
-          {customer?.phone_primary && (
-            <div className="flex items-center gap-2 text-sm text-slate-600">
-              <Phone className="h-3.5 w-3.5 text-slate-400" />
-              {customer.phone_primary}
+          <div className="flex-1 min-w-0">
+            <div className="flex items-center gap-2 mb-1">
+              <p className="font-bold text-slate-900 text-lg leading-tight">{customer?.name}</p>
+              {isCompleted && <CheckCircle2 className="h-5 w-5 text-green-500 shrink-0" />}
             </div>
-          )}
-          {property?.address && (
-            <div className="flex items-start gap-2 text-sm text-slate-600">
-              <MapPin className="h-3.5 w-3.5 text-slate-400 mt-0.5 shrink-0" />
-              <span>{property.address}, {property.city} {property.state}</span>
+            <p className="text-sm text-slate-500">{serviceLabels[job.service_type] || job.service_type}</p>
+            <div className="flex items-center gap-2 mt-2">
+              <span className={`px-2.5 py-1 rounded-full text-xs font-semibold ${statusColor[currentStatus] || "bg-slate-100 text-slate-500"}`}>
+                {currentStatus?.replace(/_/g, " ")}
+              </span>
+              {saved && <span className="text-xs text-green-600 font-semibold">✓ Saved!</span>}
             </div>
-          )}
-          {property?.access_notes && (
-            <div className="bg-amber-50 border border-amber-200 rounded-lg px-3 py-2 text-xs text-amber-700">
-              {property.access_notes}
-            </div>
+          </div>
+          {!isCompleted && (
+            <button onClick={onToggle}
+              className="w-8 h-8 rounded-full flex items-center justify-center hover:bg-slate-100 shrink-0">
+              {expanded ? <ChevronUp className="h-4 w-4 text-slate-400" /> : <ChevronDown className="h-4 w-4 text-slate-400" />}
+            </button>
           )}
         </div>
 
-        <div className="bg-white rounded-xl border border-slate-200 shadow-sm p-5 space-y-3">
-          <h2 className="text-xs font-bold text-slate-400 uppercase tracking-wide">Schedule</h2>
-          {job.scheduled_at && (
-            <div className="flex items-center gap-2 text-sm text-slate-700 mb-2">
-              <Clock className="h-3.5 w-3.5 text-slate-400" />
-              <div>
-                <p className="font-semibold">
-                  {new Date(job.scheduled_at).toLocaleDateString("en-US",{ weekday:"long", month:"long", day:"numeric" })}
-                </p>
-                <p className="text-slate-500">
-                  {new Date(job.scheduled_at).toLocaleTimeString("en-US",{ hour:"numeric", minute:"2-digit" })}
-                  {job.estimated_duration_min && ` · ${job.estimated_duration_min} min`}
-                </p>
-              </div>
-            </div>
-          )}
-          <div>
-            <p className="text-xs font-semibold text-slate-400 uppercase tracking-wide mb-1.5">Priority</p>
-            <span className={`px-2.5 py-1 rounded-full text-xs font-semibold ${job.priority === "urgent" ? "bg-red-100 text-red-700" : job.priority === "high" ? "bg-orange-100 text-orange-700" : "bg-slate-100 text-slate-600"}`}>
-              {job.priority}
-            </span>
-          </div>
-        </div>
-      </div>
-
-      <PhotosSection jobId={job.id} />
-
-      <div className="bg-white rounded-xl border border-slate-200 shadow-sm p-5 space-y-4">
-        <h2 className="text-xs font-bold text-slate-400 uppercase tracking-wide">Update Job</h2>
-
-        <div>
-          <label className={labelClass}>Status</label>
-          <div className="flex flex-wrap gap-2">
-            {statusOptions.map(s => (
-              <button key={s.value} onClick={() => setStatus(s.value)}
-                className={`px-3 py-1.5 rounded-full text-xs font-semibold border transition-all ${status === s.value ? s.color + " ring-2 ring-offset-1 ring-blue-400" : "bg-white text-slate-500 border-slate-200 hover:border-slate-300"}`}>
-                {s.label}
-              </button>
-            ))}
-          </div>
-        </div>
-
-        <div className="grid grid-cols-3 gap-4">
-          <div>
-            <label className={labelClass}>Date</label>
-            <input type="date" value={schedDate}
-              onChange={e => setSchedDate(e.target.value)}
-              className={inputClass} />
-          </div>
-          <div>
-            <label className={labelClass}>Time</label>
-            <input type="time" value={schedTime}
-              onChange={e => setSchedTime(e.target.value)}
-              className={inputClass} />
-          </div>
-          <div>
-            <label className={labelClass}>Duration</label>
-            <select value={duration} onChange={e => setDuration(e.target.value)} className={inputClass}>
-              <option value="30">30 min</option>
-              <option value="60">1 hour</option>
-              <option value="90">1.5 hours</option>
-              <option value="120">2 hours</option>
-              <option value="180">3 hours</option>
-              <option value="240">4 hours</option>
-            </select>
-          </div>
-        </div>
-
-        <div>
-          <label className={labelClass}>Assign Technician</label>
-          <select value={techId} onChange={e => setTechId(e.target.value)} className={inputClass}>
-            <option value="">— Unassigned —</option>
-            {technicians.map((t: any) => (
-              <option key={t.id} value={t.id}>{t.users?.full_name}</option>
-            ))}
-          </select>
-        </div>
-
-        <div>
-          <label className={labelClass}>Office Notes</label>
-          <textarea value={notes} onChange={e => setNotes(e.target.value)} rows={3}
-            className={inputClass + " resize-none"}
-            placeholder="Gate code, access instructions, special notes..." />
-        </div>
-
-        {error && (
-          <div className="px-4 py-3 rounded-lg bg-red-50 border border-red-200 text-sm text-red-700">
-            {error}
+        {property?.address && (
+          <div className="flex items-center gap-2 mt-3 bg-slate-50 rounded-lg px-3 py-2">
+            <MapPin className="h-3.5 w-3.5 text-slate-400 shrink-0" />
+            <p className="text-sm text-slate-600 truncate">{property.address}, {property.city}</p>
+            {!isCompleted && (
+              <a href={`https://maps.google.com/?q=${encodeURIComponent((property.address || "") + " " + (property.city || "") + " " + (property.state || ""))}`}
+                target="_blank" rel="noopener noreferrer"
+                className="ml-auto text-xs font-semibold text-blue-600 shrink-0">
+                Navigate →
+              </a>
+            )}
           </div>
         )}
 
-        <button onClick={handleSave} disabled={saving}
-          className="w-full py-2.5 rounded-lg text-sm font-semibold text-white transition-all"
-          style={{ background: saved ? "#16a34a" : "#1A56E8", opacity: saving ? 0.7 : 1 }}>
-          {saving ? "Saving..." : saved ? "✓ Saved!" : "Save Changes"}
-        </button>
+        {property?.access_notes && !isCompleted && (
+          <div className="mt-2 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2 text-xs text-amber-700">
+            🔑 {property.access_notes}
+          </div>
+        )}
       </div>
+
+      {expanded && !isCompleted && (
+        <div className="border-t border-slate-100 p-4 space-y-4">
+          {customer?.phone_primary && (
+            <a href={`tel:${customer.phone_primary}`}
+              className="flex items-center gap-2 text-sm text-blue-600 font-medium">
+              <Phone className="h-4 w-4" />
+              Call {customer.phone_primary}
+            </a>
+          )}
+
+          {job.office_notes && (
+            <div className="bg-blue-50 border border-blue-100 rounded-lg p-3">
+              <p className="text-xs font-semibold text-blue-700 mb-1">Office Notes</p>
+              <p className="text-sm text-blue-800">{job.office_notes}</p>
+            </div>
+          )}
+
+          <div>
+            <label className="block text-xs font-semibold text-slate-500 uppercase tracking-wide mb-1.5">
+              Photos
+            </label>
+            <PhotoUpload jobId={job.id} />
+          </div>
+
+          <div>
+            <label className="block text-xs font-semibold text-slate-500 uppercase tracking-wide mb-1.5">
+              Your Notes
+            </label>
+            <textarea
+              value={note}
+              onChange={e => onNoteChange(e.target.value)}
+              rows={3}
+              className="w-full px-3 py-2.5 rounded-lg border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 resize-none"
+              placeholder="What did you find? What did you treat?" />
+          </div>
+
+          <div className="flex gap-2">
+            {(currentStatus === "scheduled" || currentStatus === "pending" || currentStatus === "rescheduled") && (
+              <button onClick={onCheckIn} disabled={saving}
+                className="flex-1 py-3 rounded-xl text-sm font-bold text-white"
+                style={{ background: "#1A56E8", opacity: saving ? 0.7 : 1 }}>
+                {saving ? "Updating..." : "📍 Check In — Start Job"}
+              </button>
+            )}
+            {currentStatus === "in_progress" && (
+              <button onClick={onComplete} disabled={saving}
+                className="flex-1 py-3 rounded-xl text-sm font-bold text-white"
+                style={{ background: "#16a34a", opacity: saving ? 0.7 : 1 }}>
+                {saving ? "Saving..." : "✅ Mark as Complete"}
+              </button>
+            )}
+          </div>
+        </div>
+      )}
+    </div>
+  )
+}
+
+export default function MyJobsClient({ jobs, technicianId, userName }: {
+  jobs: any[], technicianId: string, userName: string
+}) {
+  const [expandedJob, setExpandedJob] = useState<string | null>(null)
+  const [updating, setUpdating] = useState<string | null>(null)
+  const [notes, setNotes] = useState<Record<string,string>>({})
+  const [savedJobs, setSavedJobs] = useState<Record<string,boolean>>({})
+  const [jobStatuses, setJobStatuses] = useState<Record<string,string>>({})
+
+  const today = new Date().toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" })
+
+  const getStatus = (job: any) => jobStatuses[job.id] || job.status
+
+  const todayJobs = jobs.filter(j => {
+    const d = new Date(j.scheduled_at)
+    const t = new Date()
+    return d.getDate() === t.getDate() && d.getMonth() === t.getMonth()
+  })
+
+  const upcomingJobs = jobs.filter(j => {
+    const d = new Date(j.scheduled_at)
+    const t = new Date()
+    t.setHours(0,0,0,0)
+    const tomorrow = new Date(t)
+    tomorrow.setDate(t.getDate() + 1)
+    return d >= tomorrow && getStatus(j) !== "completed"
+  })
+
+  const pastJobs = jobs.filter(j => {
+    const d = new Date(j.scheduled_at)
+    const now = new Date()
+    now.setHours(0,0,0,0)
+    return d < now && getStatus(j) !== "completed"
+  })
+
+  const handleNoteChange = useCallback((jobId: string, val: string) => {
+    setNotes(prev => ({ ...prev, [jobId]: val }))
+  }, [])
+
+  async function updateStatus(jobId: string, status: string) {
+    setUpdating(jobId)
+    try {
+      const body: any = { status }
+      if (notes[jobId]) body.technician_notes = notes[jobId]
+      const res = await fetch(`/api/jobs/${jobId}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+      })
+      if (!res.ok) throw new Error("Failed")
+      setJobStatuses(prev => ({ ...prev, [jobId]: status }))
+      setSavedJobs(prev => ({ ...prev, [jobId]: true }))
+      setTimeout(() => setSavedJobs(prev => ({ ...prev, [jobId]: false })), 2000)
+      setExpandedJob(null)
+    } finally {
+      setUpdating(null)
+    }
+  }
+
+  function renderJobs(jobList: any[]) {
+    return jobList.map(job => (
+      <JobCard
+        key={job.id}
+        job={job}
+        currentStatus={getStatus(job)}
+        expanded={expandedJob === job.id}
+        note={notes[job.id] || ""}
+        saving={updating === job.id}
+        saved={savedJobs[job.id] || false}
+        onToggle={() => setExpandedJob(expandedJob === job.id ? null : job.id)}
+        onNoteChange={(val) => handleNoteChange(job.id, val)}
+        onCheckIn={() => updateStatus(job.id, "in_progress")}
+        onComplete={() => updateStatus(job.id, "completed")}
+      />
+    ))
+  }
+
+  const completedToday = todayJobs.filter(j => getStatus(j) === "completed")
+  const activeToday = todayJobs.filter(j => getStatus(j) !== "completed")
+
+  return (
+    <div className="p-4 space-y-5 max-w-lg mx-auto">
+      <div>
+        <h1 className="text-2xl font-bold text-slate-900">My Jobs</h1>
+        <p className="text-sm text-slate-500 mt-0.5">{today}</p>
+      </div>
+
+      {activeToday.length > 0 && (
+        <div className="space-y-3">
+          <h2 className="text-xs font-bold text-slate-400 uppercase tracking-wide">
+            Today — {activeToday.length} remaining
+          </h2>
+          {renderJobs(activeToday)}
+        </div>
+      )}
+
+      {completedToday.length > 0 && (
+        <div className="space-y-3">
+          <h2 className="text-xs font-bold text-green-500 uppercase tracking-wide">
+            ✓ Completed today — {completedToday.length}
+          </h2>
+          {renderJobs(completedToday)}
+        </div>
+      )}
+
+      {upcomingJobs.length > 0 && (
+        <div className="space-y-3">
+          <h2 className="text-xs font-bold text-slate-400 uppercase tracking-wide">Upcoming</h2>
+          {renderJobs(upcomingJobs)}
+        </div>
+      )}
+
+      {pastJobs.length > 0 && (
+        <div className="space-y-3">
+          <h2 className="text-xs font-bold text-slate-400 uppercase tracking-wide">Recent</h2>
+          {renderJobs(pastJobs)}
+        </div>
+      )}
+
+      {jobs.length === 0 && (
+        <div className="text-center py-16 text-slate-400">
+          <CheckCircle2 className="h-12 w-12 mx-auto mb-3 opacity-20" />
+          <p className="font-medium">No jobs assigned</p>
+          <p className="text-sm mt-1">Check back later</p>
+        </div>
+      )}
     </div>
   )
 }
