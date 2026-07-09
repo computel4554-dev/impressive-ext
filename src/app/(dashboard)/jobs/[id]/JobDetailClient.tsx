@@ -3,6 +3,7 @@ import { useState } from "react"
 import { useRouter } from "next/navigation"
 import { ArrowLeft, MapPin, Phone, Clock } from "lucide-react"
 import { PhotosSection } from "./PhotosSection"
+
 const statusOptions = [
   { value: "pending",       label: "Pending",        color: "bg-yellow-100 text-yellow-800 border-yellow-300" },
   { value: "scheduled",     label: "Scheduled",      color: "bg-blue-100 text-blue-800 border-blue-300" },
@@ -10,6 +11,7 @@ const statusOptions = [
   { value: "completed",     label: "Completed",      color: "bg-green-100 text-green-800 border-green-300" },
   { value: "cancelled",     label: "Cancelled",      color: "bg-red-100 text-red-800 border-red-300" },
   { value: "needs_followup",label: "Needs Follow-up",color: "bg-orange-100 text-orange-800 border-orange-300" },
+  { value: "rescheduled",   label: "Rescheduled",    color: "bg-purple-100 text-purple-800 border-purple-300" },
 ]
 
 const serviceLabels: Record<string,string> = {
@@ -17,6 +19,14 @@ const serviceLabels: Record<string,string> = {
   wood_repair: "Wood Repair", respray: "Respray", roaches: "Roaches",
   bees: "Bees", complaint: "Complaint", property_management: "Property Management",
   rodents: "Rodents",
+}
+
+function toLocalDateTimeInputs(isoString: string) {
+  if (!isoString) return { date: "", time: "" }
+  const d = new Date(isoString)
+  const date = d.toLocaleDateString("en-CA") // YYYY-MM-DD
+  const time = d.toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit", hour12: false })
+  return { date, time }
 }
 
 export default function JobDetailClient({ job, technicians }: { job: any, technicians: any[] }) {
@@ -28,6 +38,11 @@ export default function JobDetailClient({ job, technicians }: { job: any, techni
   const [saved, setSaved] = useState(false)
   const [error, setError] = useState("")
 
+  const { date: initDate, time: initTime } = toLocalDateTimeInputs(job.scheduled_at)
+  const [schedDate, setSchedDate] = useState(initDate)
+  const [schedTime, setSchedTime] = useState(initTime)
+  const [duration, setDuration] = useState(String(job.estimated_duration_min || 60))
+
   const currentStatus = statusOptions.find(s => s.value === status)
   const customer = job.customers as any
   const property = job.customer_properties as any
@@ -36,10 +51,22 @@ export default function JobDetailClient({ job, technicians }: { job: any, techni
     setSaving(true)
     setError("")
     try {
+      let scheduledAt = job.scheduled_at
+      if (schedDate) {
+        const time = schedTime || "08:00"
+        scheduledAt = new Date(`${schedDate}T${time}`).toISOString()
+      }
+
       const res = await fetch(`/api/jobs/${job.id}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ status, technician_id: techId || null, office_notes: notes }),
+        body: JSON.stringify({
+          status,
+          technician_id: techId || null,
+          office_notes: notes,
+          scheduled_at: scheduledAt,
+          estimated_duration_min: parseInt(duration),
+        }),
       })
       const data = await res.json()
       if (!res.ok) throw new Error(data.error)
@@ -52,6 +79,9 @@ export default function JobDetailClient({ job, technicians }: { job: any, techni
       setSaving(false)
     }
   }
+
+  const inputClass = "w-full px-3 py-2.5 rounded-lg border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white"
+  const labelClass = "block text-xs font-semibold text-slate-500 mb-1.5 uppercase tracking-wide"
 
   return (
     <div className="p-6 max-w-3xl space-y-5">
@@ -97,7 +127,7 @@ export default function JobDetailClient({ job, technicians }: { job: any, techni
         <div className="bg-white rounded-xl border border-slate-200 shadow-sm p-5 space-y-3">
           <h2 className="text-xs font-bold text-slate-400 uppercase tracking-wide">Schedule</h2>
           {job.scheduled_at && (
-            <div className="flex items-center gap-2 text-sm text-slate-700">
+            <div className="flex items-center gap-2 text-sm text-slate-700 mb-2">
               <Clock className="h-3.5 w-3.5 text-slate-400" />
               <div>
                 <p className="font-semibold">
@@ -118,13 +148,14 @@ export default function JobDetailClient({ job, technicians }: { job: any, techni
           </div>
         </div>
       </div>
-{/* Photos section */}
-<PhotosSection jobId={job.id} />
+
+      <PhotosSection jobId={job.id} />
+
       <div className="bg-white rounded-xl border border-slate-200 shadow-sm p-5 space-y-4">
         <h2 className="text-xs font-bold text-slate-400 uppercase tracking-wide">Update Job</h2>
 
         <div>
-          <label className="block text-xs font-semibold text-slate-500 mb-2 uppercase tracking-wide">Status</label>
+          <label className={labelClass}>Status</label>
           <div className="flex flex-wrap gap-2">
             {statusOptions.map(s => (
               <button key={s.value} onClick={() => setStatus(s.value)}
@@ -135,21 +166,48 @@ export default function JobDetailClient({ job, technicians }: { job: any, techni
           </div>
         </div>
 
-        <div>
-          <label className="block text-xs font-semibold text-slate-500 mb-2 uppercase tracking-wide">Assign Technician</label>
-          <select value={techId} onChange={e => setTechId(e.target.value)}
-            className="w-full px-3 py-2.5 rounded-lg border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white">
-            <option value="">— Unassigned —</option>
-            {technicians.map((t: any) => (
-              <option key={t.id} value={t.id}>{t.users?.full_name}</option>
-            ))}
-          </select>
+        <div className="grid grid-cols-2 gap-4">
+          <div>
+            <label className={labelClass}>Date</label>
+            <input type="date" value={schedDate}
+              onChange={e => setSchedDate(e.target.value)}
+              className={inputClass} />
+          </div>
+          <div>
+            <label className={labelClass}>Time</label>
+            <input type="time" value={schedTime}
+              onChange={e => setSchedTime(e.target.value)}
+              className={inputClass} />
+          </div>
+        </div>
+
+        <div className="grid grid-cols-2 gap-4">
+          <div>
+            <label className={labelClass}>Duration</label>
+            <select value={duration} onChange={e => setDuration(e.target.value)} className={inputClass}>
+              <option value="30">30 min</option>
+              <option value="60">1 hour</option>
+              <option value="90">1.5 hours</option>
+              <option value="120">2 hours</option>
+              <option value="180">3 hours</option>
+              <option value="240">4 hours</option>
+            </select>
+          </div>
+          <div>
+            <label className={labelClass}>Assign Technician</label>
+            <select value={techId} onChange={e => setTechId(e.target.value)} className={inputClass}>
+              <option value="">— Unassigned —</option>
+              {technicians.map((t: any) => (
+                <option key={t.id} value={t.id}>{t.users?.full_name}</option>
+              ))}
+            </select>
+          </div>
         </div>
 
         <div>
-          <label className="block text-xs font-semibold text-slate-500 mb-2 uppercase tracking-wide">Office Notes</label>
+          <label className={labelClass}>Office Notes</label>
           <textarea value={notes} onChange={e => setNotes(e.target.value)} rows={3}
-            className="w-full px-3 py-2.5 rounded-lg border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white resize-none"
+            className={inputClass + " resize-none"}
             placeholder="Gate code, access instructions, special notes..." />
         </div>
 
@@ -158,7 +216,7 @@ export default function JobDetailClient({ job, technicians }: { job: any, techni
         <button onClick={handleSave} disabled={saving}
           className="w-full py-2.5 rounded-lg text-sm font-semibold text-white transition-all"
           style={{ background: saved ? "#16a34a" : "#1A56E8", opacity: saving ? 0.7 : 1 }}>
-          {saving ? "Saving..." : saved ? "Saved!" : "Save Changes"}
+          {saving ? "Saving..." : saved ? "✓ Saved!" : "Save Changes"}
         </button>
       </div>
     </div>
