@@ -1,5 +1,5 @@
 "use client"
-import { useState } from "react"
+import { useState, useEffect } from "react"
 import { useRouter } from "next/navigation"
 import { ArrowLeft, MapPin, Phone, Clock } from "lucide-react"
 import { PhotosSection } from "./PhotosSection"
@@ -21,18 +21,25 @@ const serviceLabels: Record<string,string> = {
   rodents: "Rodents",
 }
 
-function getLocalDate(isoString: string) {
+function toLocalDate(isoString: string) {
   if (!isoString) return ""
   const d = new Date(isoString)
-  return d.toLocaleDateString("en-CA")
+  return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`
 }
 
-function getLocalTime(isoString: string) {
+function toLocalTime(isoString: string) {
   if (!isoString) return ""
   const d = new Date(isoString)
-  const hours = String(d.getHours()).padStart(2, "0")
-  const minutes = String(d.getMinutes()).padStart(2, "0")
-  return `${hours}:${minutes}`
+  return `${String(d.getHours()).padStart(2,"0")}:${String(d.getMinutes()).padStart(2,"0")}`
+}
+
+function formatDisplay(isoString: string) {
+  if (!isoString) return { date: "", time: "" }
+  const d = new Date(isoString)
+  return {
+    date: d.toLocaleDateString("en-US", { weekday:"long", month:"long", day:"numeric" }),
+    time: d.toLocaleTimeString("en-US", { hour:"numeric", minute:"2-digit" }),
+  }
 }
 
 export default function JobDetailClient({ job, technicians }: { job: any, technicians: any[] }) {
@@ -43,31 +50,35 @@ export default function JobDetailClient({ job, technicians }: { job: any, techni
   const [saving, setSaving] = useState(false)
   const [saved, setSaved] = useState(false)
   const [error, setError] = useState("")
-  const [schedDate, setSchedDate] = useState(getLocalDate(job.scheduled_at))
-  const [schedTime, setSchedTime] = useState(getLocalTime(job.scheduled_at))
   const [duration, setDuration] = useState(String(job.estimated_duration_min || 60))
-  const [displayScheduledAt, setDisplayScheduledAt] = useState(job.scheduled_at)
+
+  // These are set client-side only to avoid timezone mismatch
+  const [schedDate, setSchedDate] = useState("")
+  const [schedTime, setSchedTime] = useState("")
+  const [displayAt, setDisplayAt] = useState(job.scheduled_at)
+
+  // Run only in browser to get correct local timezone
+  useEffect(() => {
+    if (job.scheduled_at) {
+      setSchedDate(toLocalDate(job.scheduled_at))
+      setSchedTime(toLocalTime(job.scheduled_at))
+    }
+  }, [job.scheduled_at])
 
   const currentStatus = statusOptions.find(s => s.value === status)
   const customer = job.customers as any
   const property = job.customer_properties as any
+  const display = formatDisplay(displayAt)
 
   async function handleSave() {
     setSaving(true)
     setError("")
     try {
       let scheduledAt = job.scheduled_at
-      if (schedDate) {
-  const time = schedTime || "08:00"
-  // Build date in Pacific time to avoid UTC offset issues
-  const [year, month, day] = schedDate.split("-").map(Number)
-  const [hours, minutes] = time.split(":").map(Number)
-  const d = new Date(year, month - 1, day, hours, minutes, 0)
-  // Offset for America/Los_Angeles (UTC-7 PDT / UTC-8 PST)
-  const offset = d.getTimezoneOffset()
-  const utc = new Date(d.getTime() - offset * 60000)
-  scheduledAt = utc.toISOString()
-}
+      if (schedDate && schedTime) {
+        // Simple local time → UTC conversion, runs in browser
+        scheduledAt = new Date(`${schedDate}T${schedTime}:00`).toISOString()
+      }
 
       const res = await fetch(`/api/jobs/${job.id}`, {
         method: "PATCH",
@@ -83,8 +94,7 @@ export default function JobDetailClient({ job, technicians }: { job: any, techni
       const data = await res.json()
       if (!res.ok) throw new Error(data.error)
 
-      // Update display immediately
-      setDisplayScheduledAt(scheduledAt)
+      setDisplayAt(scheduledAt)
       setSaved(true)
       setTimeout(() => setSaved(false), 2000)
     } catch (err: any) {
@@ -140,17 +150,12 @@ export default function JobDetailClient({ job, technicians }: { job: any, techni
 
         <div className="bg-white rounded-xl border border-slate-200 shadow-sm p-5 space-y-3">
           <h2 className="text-xs font-bold text-slate-400 uppercase tracking-wide">Schedule</h2>
-          {displayScheduledAt && (
+          {displayAt && (
             <div className="flex items-center gap-2 text-sm text-slate-700 mb-2">
               <Clock className="h-3.5 w-3.5 text-slate-400" />
               <div>
-                <p className="font-semibold">
-                  {new Date(displayScheduledAt).toLocaleDateString("en-US",{ weekday:"long", month:"long", day:"numeric" })}
-                </p>
-                <p className="text-slate-500">
-                  {new Date(displayScheduledAt).toLocaleTimeString("en-US",{ hour:"numeric", minute:"2-digit" })}
-                  {duration && ` · ${duration} min`}
-                </p>
+                <p className="font-semibold">{display.date}</p>
+                <p className="text-slate-500">{display.time} · {duration} min</p>
               </div>
             </div>
           )}
