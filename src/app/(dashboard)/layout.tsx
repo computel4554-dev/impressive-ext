@@ -41,7 +41,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
           technicianId={user?.technicianId || null}
         />
       )}
-      <main className={`flex-1 overflow-auto ${isTech ? "pb-20" : ""}`}>
+      <main className={`flex-1 overflow-auto ${isTech ? "pb-20" : "lg:pt-0 pt-14"}`}>
         {children}
       </main>
       {isTech && (
