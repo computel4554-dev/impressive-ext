@@ -4,6 +4,7 @@ import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { LayoutDashboard, Calendar, ClipboardList, Users, UserCog, Settings, Menu, X } from "lucide-react"
 import { LogoutButton } from "./LogoutButton"
+import Image from "next/image"
 
 const adminNav = [
   { href: "/dashboard",   label: "Dashboard",   icon: LayoutDashboard },
@@ -26,12 +27,9 @@ export function Sidebar({ role, userName, technicianId }: SidebarProps) {
 
   const NavContent = () => (
     <>
-      <div className="p-5 border-b border-white/10 flex items-center justify-between">
-        <div>
-          <p className="font-bold text-white text-sm tracking-wide uppercase">Impressive</p>
-          <p className="text-white/40 text-xs tracking-widest uppercase">Exterminating</p>
-        </div>
-        <button onClick={() => setOpen(false)} className="lg:hidden text-white/40 hover:text-white">
+      <div className="p-4 border-b border-white/10 flex items-center justify-between">
+        <Image src="/logo.png" alt="Impressive Exterminating" width={140} height={65} className="object-contain" />
+        <button onClick={() => setOpen(false)} className="lg:hidden text-white/40 hover:text-white ml-2">
           <X className="h-5 w-5" />
         </button>
       </div>
@@ -67,12 +65,9 @@ export function Sidebar({ role, userName, technicianId }: SidebarProps) {
   return (
     <>
       {/* Mobile top bar */}
-      <div className="lg:hidden fixed top-0 left-0 right-0 z-40 flex items-center justify-between px-4 py-3 border-b border-white/10"
+      <div className="lg:hidden fixed top-0 left-0 right-0 z-40 flex items-center justify-between px-4 py-2 border-b border-white/10"
         style={{ background: "#0A2A7A" }}>
-        <div>
-          <p className="font-bold text-white text-sm tracking-wide uppercase">Impressive</p>
-          <p className="text-white/40 text-xs tracking-widest uppercase">Exterminating</p>
-        </div>
+        <Image src="/logo.png" alt="Impressive Exterminating" width={100} height={46} className="object-contain" />
         <button onClick={() => setOpen(true)} className="text-white p-1">
           <Menu className="h-6 w-6" />
         </button>

@@ -1,17 +1,17 @@
-"use client"
+﻿"use client"
 import { useState, useEffect, useRef } from "react"
 import { useRouter } from "next/navigation"
 
 const serviceTypes = [
-  { value: "pest_control",        label: "Pest Control" },
-  { value: "termite_inspection",  label: "Termite Inspection" },
-  { value: "wood_repair",         label: "Wood Repair" },
-  { value: "respray",             label: "Respray" },
-  { value: "roaches",             label: "Roaches" },
-  { value: "bees",                label: "Bees" },
-  { value: "complaint",           label: "Complaint" },
-  { value: "property_management", label: "Property Management" },
-  { value: "rodents",             label: "Rodents" },
+  { value: "pest_control",        label: "Pest Control",        color: "#2563EB" },
+  { value: "termite_inspection",  label: "Termite Inspection",  color: "#16A34A" },
+  { value: "wood_repair",         label: "Wood Repair",         color: "#EA580C" },
+  { value: "respray",             label: "Respray",             color: "#7C3AED" },
+  { value: "roaches",             label: "Roaches",             color: "#0891B2" },
+  { value: "bees",                label: "Bees",                color: "#CA8A04" },
+  { value: "complaint",           label: "Complaint",           color: "#DC2626" },
+  { value: "property_management", label: "Property Management", color: "#6B7280" },
+  { value: "rodents",             label: "Rodents",             color: "#92400E" },
 ]
 
 export default function NewJobClient({ technicians }: { technicians: any[] }) {
@@ -34,7 +34,6 @@ export default function NewJobClient({ technicians }: { technicians: any[] }) {
     setForm(prev => ({ ...prev, [field]: value }))
   }
 
-  // Search customers as user types
   useEffect(() => {
     if (form.customer_name.length < 2) {
       setSuggestions([])
@@ -53,9 +52,7 @@ export default function NewJobClient({ technicians }: { technicians: any[] }) {
     setSelectedCustomerId(customer.id)
     set("customer_name", customer.name)
     if (customer.phone_primary) set("phone", customer.phone_primary)
-    if (customer.properties?.[0]?.address) {
-      set("address", customer.properties[0].address)
-    }
+    if (customer.properties?.[0]?.address) set("address", customer.properties[0].address)
     setShowSuggestions(false)
     setSuggestions([])
   }
@@ -80,6 +77,7 @@ export default function NewJobClient({ technicians }: { technicians: any[] }) {
     }
   }
 
+  const selectedService = serviceTypes.find(s => s.value === form.service_type)
   const inputClass = "w-full px-3 py-2.5 rounded-lg border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white"
   const labelClass = "block text-xs font-semibold text-slate-500 mb-1.5 uppercase tracking-wide"
 
@@ -90,6 +88,8 @@ export default function NewJobClient({ technicians }: { technicians: any[] }) {
         <p className="text-sm text-slate-500 mt-0.5">Schedule a new service visit</p>
       </div>
       <form onSubmit={handleSubmit} className="space-y-5">
+
+        {/* Customer */}
         <div className="bg-white rounded-xl border border-slate-200 shadow-sm p-5 space-y-4">
           <h2 className="font-semibold text-slate-700 text-sm uppercase tracking-wide">Customer</h2>
           <div>
@@ -113,7 +113,7 @@ export default function NewJobClient({ technicians }: { technicians: any[] }) {
                   <button type="button"
                     onClick={() => { setShowSuggestions(false); setSelectedCustomerId(null) }}
                     className="w-full text-left px-4 py-3 text-xs text-blue-600 font-semibold hover:bg-blue-50">
-                    + Create new customer: "{form.customer_name}"
+                    + Create new: "{form.customer_name}"
                   </button>
                 </div>
               )}
@@ -138,16 +138,30 @@ export default function NewJobClient({ technicians }: { technicians: any[] }) {
           </div>
         </div>
 
+        {/* Service */}
         <div className="bg-white rounded-xl border border-slate-200 shadow-sm p-5 space-y-4">
           <h2 className="font-semibold text-slate-700 text-sm uppercase tracking-wide">Service</h2>
-          <div className="grid grid-cols-2 gap-4">
-            <div>
-              <label className={labelClass}>Service Type *</label>
-              <select value={form.service_type}
-                onChange={e => set("service_type", e.target.value)} className={inputClass}>
-                {serviceTypes.map(s => <option key={s.value} value={s.value}>{s.label}</option>)}
-              </select>
+
+          {/* Service type with color dots */}
+          <div>
+            <label className={labelClass}>Service Type *</label>
+            <div className="grid grid-cols-3 gap-2">
+              {serviceTypes.map(s => (
+                <button key={s.value} type="button"
+                  onClick={() => set("service_type", s.value)}
+                  className={`flex items-center gap-2 px-3 py-2.5 rounded-lg border text-sm font-medium transition-all text-left ${form.service_type === s.value ? "border-2 shadow-sm" : "border-slate-200 hover:border-slate-300 bg-white"}`}
+                  style={{
+                    borderColor: form.service_type === s.value ? s.color : undefined,
+                    background: form.service_type === s.value ? s.color + "12" : undefined,
+                  }}>
+                  <span className="w-3 h-3 rounded-full shrink-0" style={{ background: s.color }}></span>
+                  <span className="text-xs text-slate-700 leading-tight">{s.label}</span>
+                </button>
+              ))}
             </div>
+          </div>
+
+          <div className="grid grid-cols-2 gap-4">
             <div>
               <label className={labelClass}>Priority</label>
               <select value={form.priority}
@@ -157,7 +171,18 @@ export default function NewJobClient({ technicians }: { technicians: any[] }) {
                 <option value="urgent">Urgent</option>
               </select>
             </div>
+            <div>
+              <label className={labelClass}>Assign Technician</label>
+              <select value={form.technician_id}
+                onChange={e => set("technician_id", e.target.value)} className={inputClass}>
+                <option value="">— Unassigned —</option>
+                {technicians.map((t: any) => (
+                  <option key={t.id} value={t.id}>{t.users?.full_name}</option>
+                ))}
+              </select>
+            </div>
           </div>
+
           <div className="grid grid-cols-3 gap-4">
             <div>
               <label className={labelClass}>Date</label>
@@ -182,18 +207,9 @@ export default function NewJobClient({ technicians }: { technicians: any[] }) {
               </select>
             </div>
           </div>
-          <div>
-            <label className={labelClass}>Assign Technician</label>
-            <select value={form.technician_id}
-              onChange={e => set("technician_id", e.target.value)} className={inputClass}>
-              <option value="">— Unassigned —</option>
-              {technicians.map((t: any) => (
-                <option key={t.id} value={t.id}>{t.users?.full_name}</option>
-              ))}
-            </select>
-          </div>
         </div>
 
+        {/* Notes */}
         <div className="bg-white rounded-xl border border-slate-200 shadow-sm p-5">
           <h2 className="font-semibold text-slate-700 text-sm uppercase tracking-wide mb-4">Notes</h2>
           <textarea value={form.office_notes}
@@ -214,9 +230,9 @@ export default function NewJobClient({ technicians }: { technicians: any[] }) {
             Cancel
           </button>
           <button type="submit" disabled={loading}
-            className="px-6 py-2.5 rounded-lg text-sm font-semibold text-white"
-            style={{ background: "#1A56E8", opacity: loading ? 0.7 : 1 }}>
-            {loading ? "Creating..." : "Create Job"}
+            className="flex-1 py-2.5 rounded-lg text-sm font-semibold text-white"
+            style={{ background: selectedService?.color || "#1A56E8", opacity: loading ? 0.7 : 1 }}>
+            {loading ? "Creating..." : `Schedule ${selectedService?.label || "Job"}`}
           </button>
         </div>
       </form>
