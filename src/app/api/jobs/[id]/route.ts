@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server"
 import { createAdminClient } from "@/lib/supabase/admin"
+import { sendSMS, jobRescheduledMessage, jobAssignedMessage } from "@/lib/sms"
 
 export async function PATCH(request: NextRequest, { params }: { params: { id: string } }) {
   try {
@@ -7,12 +8,14 @@ export async function PATCH(request: NextRequest, { params }: { params: { id: st
     const body = await request.json()
     const { status, technician_id, office_notes, scheduled_at, estimated_duration_min, technician_notes } = body
 
-    const updateData: any = {
-      status,
-      technician_id: technician_id || null,
-      office_notes,
-    }
+    // Get current job state before update
+    const { data: currentJob } = await supabase
+      .from("jobs")
+      .select("technician_id, scheduled_at, job_number, customers(name), customer_properties(address)")
+      .eq("id", params.id)
+      .single()
 
+    const updateData: any = { status, technician_id: technician_id || null, office_notes }
     if (scheduled_at) updateData.scheduled_at = scheduled_at
     if (estimated_duration_min) updateData.estimated_duration_min = parseInt(estimated_duration_min)
     if (technician_notes) updateData.technician_notes = technician_notes
@@ -23,6 +26,39 @@ export async function PATCH(request: NextRequest, { params }: { params: { id: st
       .eq("id", params.id)
 
     if (error) return NextResponse.json({ error: error.message }, { status: 500 })
+
+    // Send SMS notifications
+    if (technician_id && scheduled_at) {
+      const { data: tech } = await supabase
+        .from("technicians")
+        .select("users(full_name, phone)")
+        .eq("id", technician_id)
+        .single()
+
+      const techUser = (tech?.users as any)
+      if (techUser?.phone) {
+        const dateStr = new Date(scheduled_at).toLocaleDateString("en-US",
+          { weekday: "long", month: "long", day: "numeric", timeZone: "America/Los_Angeles" })
+        const timeStr = new Date(scheduled_at).toLocaleTimeString("en-US",
+          { hour: "numeric", minute: "2-digit", timeZone: "America/Los_Angeles" })
+
+        const customerName = (currentJob?.customers as any)?.name || ""
+        const address = (currentJob?.customer_properties as any)?.address || ""
+        const jobNumber = currentJob?.job_number || ""
+
+        // New technician assigned
+        if (technician_id !== currentJob?.technician_id) {
+          await sendSMS(techUser.phone,
+            jobAssignedMessage(jobNumber, customerName, dateStr, timeStr, address))
+        }
+        // Job rescheduled
+        else if (scheduled_at !== currentJob?.scheduled_at) {
+          await sendSMS(techUser.phone,
+            jobRescheduledMessage(jobNumber, customerName, dateStr, timeStr))
+        }
+      }
+    }
+
     return NextResponse.json({ success: true })
   } catch (err: any) {
     return NextResponse.json({ error: err.message }, { status: 500 })
