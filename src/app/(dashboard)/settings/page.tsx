@@ -1,11 +1,23 @@
-﻿import { Settings, CheckCircle2, AlertCircle } from "lucide-react"
+﻿import { createClient } from "@/lib/supabase/server"
+import { createAdminClient } from "@/lib/supabase/admin"
+import { Settings, CheckCircle2, AlertCircle } from "lucide-react"
 
-export default function SettingsPage({
+export default async function SettingsPage({
   searchParams,
 }: {
   searchParams: { gcal?: string }
 }) {
   const gcalStatus = searchParams.gcal
+
+  // Check if Google Calendar is actually connected in DB
+  const supabase = createAdminClient()
+  const { data: token } = await supabase
+    .from("google_tokens")
+    .select("id, updated_at")
+    .eq("id", "00000000-0000-0000-0000-000000000001")
+    .single()
+
+  const isConnected = !!token
 
   return (
     <div className="p-6 space-y-6 max-w-2xl">
@@ -58,10 +70,22 @@ export default function SettingsPage({
           </div>
         )}
 
-        {gcalStatus === "connected" ? (
-          <div className="flex items-center gap-2 px-4 py-3 bg-green-50 border border-green-200 rounded-lg text-sm text-green-700">
-            <CheckCircle2 className="h-4 w-4 shrink-0" />
-            Google Calendar connected! New jobs will sync automatically.
+        {isConnected ? (
+          <div className="space-y-3">
+            <div className="flex items-center gap-2 px-4 py-3 bg-green-50 border border-green-200 rounded-lg text-sm text-green-700">
+              <CheckCircle2 className="h-4 w-4 shrink-0" />
+              <div>
+                <p className="font-semibold">Google Calendar connected!</p>
+                <p className="text-xs text-green-600 mt-0.5">
+                  New jobs will sync automatically when scheduled.
+                  {token?.updated_at && ` Last synced: ${new Date(token.updated_at).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}`}
+                </p>
+              </div>
+            </div>
+            <a href="/api/auth/google"
+              className="flex items-center justify-center gap-2 w-full py-2.5 rounded-lg border border-slate-200 text-xs font-semibold text-slate-500 hover:bg-slate-50 transition-colors">
+              Reconnect Google Calendar
+            </a>
           </div>
         ) : (
           <div className="space-y-3">
