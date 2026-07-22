@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server"
 import { createAdminClient } from "@/lib/supabase/admin"
 import { sendSMS, jobRescheduledMessage, jobAssignedMessage } from "@/lib/sms"
+import { syncJobToCalendar } from "@/lib/google-calendar"
 
 export async function PATCH(request: NextRequest, { params }: { params: { id: string } }) {
   try {
@@ -11,7 +12,7 @@ export async function PATCH(request: NextRequest, { params }: { params: { id: st
     // Get current job state before update
     const { data: currentJob } = await supabase
       .from("jobs")
-      .select("technician_id, scheduled_at, job_number, customers(name), customer_properties(address)")
+      .select("technician_id, scheduled_at, job_number, gcal_event_id, customers(name), customer_properties(address)")
       .eq("id", params.id)
       .single()
 
@@ -26,6 +27,38 @@ export async function PATCH(request: NextRequest, { params }: { params: { id: st
       .eq("id", params.id)
 
     if (error) return NextResponse.json({ error: error.message }, { status: 500 })
+
+    // Sync to Google Calendar if date/time changed or technician changed
+    const newScheduledAt = scheduled_at || currentJob?.scheduled_at
+    if (newScheduledAt) {
+      const { data: techData } = technician_id ? await supabase
+        .from("technicians")
+        .select("users(full_name)")
+        .eq("id", technician_id)
+        .single() : { data: null }
+
+      const customerName = (currentJob?.customers as any)?.name || ""
+      const address = (currentJob?.customer_properties as any)?.address || ""
+
+      const gcalEventId = await syncJobToCalendar({
+        id: params.id,
+        job_number: currentJob?.job_number || "",
+        service_type: body.service_type || "pest_control",
+        scheduled_at: newScheduledAt,
+        estimated_duration_min: estimated_duration_min || 60,
+        office_notes,
+        gcal_event_id: currentJob?.gcal_event_id || undefined,
+        customer_name: customerName,
+        address,
+        technician_name: (techData?.users as any)?.full_name,
+      })
+
+      if (gcalEventId && gcalEventId !== currentJob?.gcal_event_id) {
+        await supabase.from("jobs")
+          .update({ gcal_event_id: gcalEventId })
+          .eq("id", params.id)
+      }
+    }
 
     // Send SMS notifications
     if (technician_id && scheduled_at) {
@@ -46,13 +79,10 @@ export async function PATCH(request: NextRequest, { params }: { params: { id: st
         const address = (currentJob?.customer_properties as any)?.address || ""
         const jobNumber = currentJob?.job_number || ""
 
-        // New technician assigned
         if (technician_id !== currentJob?.technician_id) {
           await sendSMS(techUser.phone,
             jobAssignedMessage(jobNumber, customerName, dateStr, timeStr, address))
-        }
-        // Job rescheduled
-        else if (scheduled_at !== currentJob?.scheduled_at) {
+        } else if (scheduled_at !== currentJob?.scheduled_at) {
           await sendSMS(techUser.phone,
             jobRescheduledMessage(jobNumber, customerName, dateStr, timeStr))
         }

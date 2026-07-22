@@ -62,16 +62,14 @@ export default function NewJobClient({ technicians }: { technicians: any[] }) {
     setLoading(true)
     setError("")
     try {
+      let scheduled_at: string | null = null
+      if (form.scheduled_date && form.scheduled_time) {
+        scheduled_at = new Date(form.scheduled_date + "T" + form.scheduled_time + ":00").toISOString()
+      }
       const res = await fetch("/api/jobs", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-// Build ISO string in browser so timezone is correct
-let scheduled_at: string | null = null
-if (form.scheduled_date && form.scheduled_time) {
-  scheduled_at = new Date(`${form.scheduled_date}T${form.scheduled_time}:00`).toISOString()
-}
-
-body: JSON.stringify({ ...form, scheduled_at, existing_customer_id: selectedCustomerId }),
+        body: JSON.stringify({ ...form, scheduled_at, existing_customer_id: selectedCustomerId }),
       })
       const data = await res.json()
       if (!res.ok) throw new Error(data.error || "Something went wrong")
@@ -94,8 +92,6 @@ body: JSON.stringify({ ...form, scheduled_at, existing_customer_id: selectedCust
         <p className="text-sm text-slate-500 mt-0.5">Schedule a new service visit</p>
       </div>
       <form onSubmit={handleSubmit} className="space-y-5">
-
-        {/* Customer */}
         <div className="bg-white rounded-xl border border-slate-200 shadow-sm p-5 space-y-4">
           <h2 className="font-semibold text-slate-700 text-sm uppercase tracking-wide">Customer</h2>
           <div>
@@ -144,21 +140,19 @@ body: JSON.stringify({ ...form, scheduled_at, existing_customer_id: selectedCust
           </div>
         </div>
 
-        {/* Service */}
         <div className="bg-white rounded-xl border border-slate-200 shadow-sm p-5 space-y-4">
           <h2 className="font-semibold text-slate-700 text-sm uppercase tracking-wide">Service</h2>
-
-          {/* Service type with color dots */}
           <div>
             <label className={labelClass}>Service Type *</label>
             <div className="grid grid-cols-3 gap-2">
               {serviceTypes.map(s => (
                 <button key={s.value} type="button"
                   onClick={() => set("service_type", s.value)}
-                  className={`flex items-center gap-2 px-3 py-2.5 rounded-lg border text-sm font-medium transition-all text-left ${form.service_type === s.value ? "border-2 shadow-sm" : "border-slate-200 hover:border-slate-300 bg-white"}`}
+                  className="flex items-center gap-2 px-3 py-2.5 rounded-lg border text-sm font-medium transition-all text-left"
                   style={{
-                    borderColor: form.service_type === s.value ? s.color : undefined,
-                    background: form.service_type === s.value ? s.color + "12" : undefined,
+                    borderColor: form.service_type === s.value ? s.color : "#e2e8f0",
+                    borderWidth: form.service_type === s.value ? "2px" : "1px",
+                    background: form.service_type === s.value ? s.color + "12" : "white",
                   }}>
                   <span className="w-3 h-3 rounded-full shrink-0" style={{ background: s.color }}></span>
                   <span className="text-xs text-slate-700 leading-tight">{s.label}</span>
@@ -166,12 +160,10 @@ body: JSON.stringify({ ...form, scheduled_at, existing_customer_id: selectedCust
               ))}
             </div>
           </div>
-
           <div className="grid grid-cols-2 gap-4">
             <div>
               <label className={labelClass}>Priority</label>
-              <select value={form.priority}
-                onChange={e => set("priority", e.target.value)} className={inputClass}>
+              <select value={form.priority} onChange={e => set("priority", e.target.value)} className={inputClass}>
                 <option value="normal">Normal</option>
                 <option value="high">High</option>
                 <option value="urgent">Urgent</option>
@@ -179,8 +171,7 @@ body: JSON.stringify({ ...form, scheduled_at, existing_customer_id: selectedCust
             </div>
             <div>
               <label className={labelClass}>Assign Technician</label>
-              <select value={form.technician_id}
-                onChange={e => set("technician_id", e.target.value)} className={inputClass}>
+              <select value={form.technician_id} onChange={e => set("technician_id", e.target.value)} className={inputClass}>
                 <option value="">— Unassigned —</option>
                 {technicians.map((t: any) => (
                   <option key={t.id} value={t.id}>{t.users?.full_name}</option>
@@ -188,7 +179,6 @@ body: JSON.stringify({ ...form, scheduled_at, existing_customer_id: selectedCust
               </select>
             </div>
           </div>
-
           <div className="grid grid-cols-3 gap-4">
             <div>
               <label className={labelClass}>Date</label>
@@ -202,8 +192,7 @@ body: JSON.stringify({ ...form, scheduled_at, existing_customer_id: selectedCust
             </div>
             <div>
               <label className={labelClass}>Duration</label>
-              <select value={form.duration}
-                onChange={e => set("duration", e.target.value)} className={inputClass}>
+              <select value={form.duration} onChange={e => set("duration", e.target.value)} className={inputClass}>
                 <option value="30">30 min</option>
                 <option value="60">1 hour</option>
                 <option value="90">1.5 hours</option>
@@ -215,19 +204,15 @@ body: JSON.stringify({ ...form, scheduled_at, existing_customer_id: selectedCust
           </div>
         </div>
 
-        {/* Notes */}
         <div className="bg-white rounded-xl border border-slate-200 shadow-sm p-5">
           <h2 className="font-semibold text-slate-700 text-sm uppercase tracking-wide mb-4">Notes</h2>
-          <textarea value={form.office_notes}
-            onChange={e => set("office_notes", e.target.value)}
+          <textarea value={form.office_notes} onChange={e => set("office_notes", e.target.value)}
             className={inputClass} rows={3}
             placeholder="Gate code, access instructions, special notes..." />
         </div>
 
         {error && (
-          <div className="px-4 py-3 rounded-lg bg-red-50 border border-red-200 text-sm text-red-700">
-            {error}
-          </div>
+          <div className="px-4 py-3 rounded-lg bg-red-50 border border-red-200 text-sm text-red-700">{error}</div>
         )}
 
         <div className="flex gap-3">
@@ -238,7 +223,7 @@ body: JSON.stringify({ ...form, scheduled_at, existing_customer_id: selectedCust
           <button type="submit" disabled={loading}
             className="flex-1 py-2.5 rounded-lg text-sm font-semibold text-white"
             style={{ background: selectedService?.color || "#1A56E8", opacity: loading ? 0.7 : 1 }}>
-            {loading ? "Creating..." : `Schedule ${selectedService?.label || "Job"}`}
+            {loading ? "Creating..." : "Schedule " + (selectedService?.label || "Job")}
           </button>
         </div>
       </form>
