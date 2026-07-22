@@ -65,7 +65,13 @@ export default function NewJobClient({ technicians }: { technicians: any[] }) {
       const res = await fetch("/api/jobs", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ...form, existing_customer_id: selectedCustomerId }),
+// Build ISO string in browser so timezone is correct
+let scheduled_at: string | null = null
+if (form.scheduled_date && form.scheduled_time) {
+  scheduled_at = new Date(`${form.scheduled_date}T${form.scheduled_time}:00`).toISOString()
+}
+
+body: JSON.stringify({ ...form, scheduled_at, existing_customer_id: selectedCustomerId }),
       })
       const data = await res.json()
       if (!res.ok) throw new Error(data.error || "Something went wrong")

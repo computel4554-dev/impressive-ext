@@ -50,11 +50,13 @@ export async function POST(request: NextRequest) {
     }
 
     // 3. Build scheduled_at
-    let scheduledAt: string | null = null
-    if (scheduled_date) {
-      const time = scheduled_time || "08:00"
-      scheduledAt = new Date(`${scheduled_date}T${time}`).toISOString()
-    }
+    // Use pre-computed ISO from browser if available (correct timezone)
+// Fallback to server construction if not
+let scheduledAt: string | null = body.scheduled_at || null
+if (!scheduledAt && scheduled_date) {
+  const time = scheduled_time || "08:00"
+  scheduledAt = new Date(`${scheduled_date}T${time}`).toISOString()
+}
 
     // 4. Create job
     const { data: newJob, error: jobErr } = await supabase.from("jobs").insert({
