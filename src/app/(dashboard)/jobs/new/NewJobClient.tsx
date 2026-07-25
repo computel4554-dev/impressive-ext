@@ -3,15 +3,21 @@ import { useState, useEffect, useRef } from "react"
 import { useRouter } from "next/navigation"
 
 const serviceTypes = [
-  { value: "pest_control",        label: "Pest Control",        color: "#2563EB" },
-  { value: "termite_inspection",  label: "Termite Inspection",  color: "#16A34A" },
-  { value: "wood_repair",         label: "Wood Repair",         color: "#EA580C" },
-  { value: "respray",             label: "Respray",             color: "#7C3AED" },
-  { value: "roaches",             label: "Roaches",             color: "#0891B2" },
-  { value: "bees",                label: "Bees",                color: "#CA8A04" },
-  { value: "complaint",           label: "Complaint",           color: "#DC2626" },
-  { value: "property_management", label: "Property Management", color: "#6B7280" },
-  { value: "rodents",             label: "Rodents",             color: "#92400E" },
+  { value: "pest_control",        label: "Pest Control",           color: "#2563EB" },
+  { value: "termite_inspection",  label: "Termite Inspection",     color: "#16A34A" },
+  { value: "wood_repair",         label: "Wood Repair",            color: "#EA580C" },
+  { value: "respray",             label: "Respray",                color: "#7C3AED" },
+  { value: "roaches",             label: "Roaches",                color: "#0891B2" },
+  { value: "bees",                label: "Bees",                   color: "#CA8A04" },
+  { value: "complaint",           label: "Complaint",              color: "#DC2626" },
+  { value: "property_management", label: "Property Management",    color: "#6B7280" },
+  { value: "rodents",             label: "Rodents",                color: "#92400E" },
+  { value: "flea_treatment",      label: "Flea Treatment",         color: "#BE185D" },
+  { value: "rodent_inspection",   label: "Rodent Inspection",      color: "#78350F" },
+  { value: "rodent_exclusion",    label: "Rodent Exclusion",       color: "#A16207" },
+  { value: "wasp_removal",        label: "Wasp Removal",           color: "#F59E0B" },
+  { value: "bedbug_treatment",    label: "Bedbug Treatment",       color: "#1D4ED8" },
+  { value: "bedbug_inspection",   label: "Bedbug Inspection",      color: "#7E22CE" },
 ]
 
 export default function NewJobClient({ technicians }: { technicians: any[] }) {
