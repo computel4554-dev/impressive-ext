@@ -1,24 +1,58 @@
 ﻿import { createClient } from "@/lib/supabase/server"
-import { Users, Building2, Home } from "lucide-react"
+import { Users, Building2, Home, Search } from "lucide-react"
 import Link from "next/link"
 
-export default async function CustomersPage() {
+export default async function CustomersPage({
+  searchParams,
+}: {
+  searchParams: { q?: string }
+}) {
   const supabase = await createClient()
-  const { data: customers } = await supabase
+  const q = searchParams.q || ""
+
+  let query = supabase
     .from("customers")
     .select("id,name,customer_type,email,phone_primary,account_status")
     .order("name")
 
+  if (q) {
+    query = query.or(`name.ilike.%${q}%,phone_primary.ilike.%${q}%,email.ilike.%${q}%`)
+  }
+
+  const { data: customers } = await query
   const list = customers || []
 
   return (
-    <div className="p-6 space-y-6">
+    <div className="p-6 space-y-5">
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-2xl font-bold text-slate-900">Customers</h1>
-          <p className="text-sm text-slate-500 mt-0.5">{list.length} customers</p>
+          <p className="text-sm text-slate-500 mt-0.5">
+            {q ? `${list.length} results for "${q}"` : `${list.length} customers`}
+          </p>
         </div>
       </div>
+
+      {/* Search bar */}
+      <form method="GET" action="/customers">
+        <div className="relative">
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
+          <input
+            type="text"
+            name="q"
+            defaultValue={q}
+            placeholder="Search by name, phone or email..."
+            className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white shadow-sm"
+          />
+          {q && (
+            <a href="/customers"
+              className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 text-xs font-semibold">
+              Clear
+            </a>
+          )}
+        </div>
+      </form>
+
       <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
         <table className="w-full text-sm">
           <thead>
@@ -34,7 +68,12 @@ export default async function CustomersPage() {
             {list.length === 0 ? (
               <tr><td colSpan={5} className="py-12 text-center text-slate-400">
                 <Users className="h-8 w-8 mx-auto mb-2 opacity-30" />
-                <p>No customers yet</p>
+                <p>{q ? `No customers found for "${q}"` : "No customers yet"}</p>
+                {q && (
+                  <a href="/customers" className="text-blue-600 text-sm mt-1 inline-block hover:underline">
+                    Show all customers
+                  </a>
+                )}
               </td></tr>
             ) : list.map((c: any) => (
               <tr key={c.id} className="hover:bg-slate-50/50 transition-colors">
