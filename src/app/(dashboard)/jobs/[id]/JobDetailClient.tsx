@@ -5,6 +5,24 @@ import { ArrowLeft, MapPin, Phone, Clock } from "lucide-react"
 import { PhotosSection } from "./PhotosSection"
 import { AdminPhotoUpload } from "./AdminPhotoUpload"
 
+const serviceTypes = [
+  { value: "pest_control",        label: "Pest Control",        color: "#2563EB" },
+  { value: "termite_inspection",  label: "Termite Inspection",  color: "#16A34A" },
+  { value: "wood_repair",         label: "Wood Repair",         color: "#EA580C" },
+  { value: "respray",             label: "Respray",             color: "#7C3AED" },
+  { value: "roaches",             label: "Roaches",             color: "#0891B2" },
+  { value: "bees",                label: "Bees",                color: "#CA8A04" },
+  { value: "complaint",           label: "Complaint",           color: "#DC2626" },
+  { value: "property_management", label: "Property Management", color: "#6B7280" },
+  { value: "rodents",             label: "Rodents",             color: "#92400E" },
+  { value: "flea_treatment",      label: "Flea Treatment",      color: "#BE185D" },
+  { value: "rodent_inspection",   label: "Rodent Inspection",   color: "#78350F" },
+  { value: "rodent_exclusion",    label: "Rodent Exclusion",    color: "#A16207" },
+  { value: "wasp_removal",        label: "Wasp Removal",        color: "#F59E0B" },
+  { value: "bedbug_treatment",    label: "Bedbug Treatment",    color: "#1D4ED8" },
+  { value: "bedbug_inspection",   label: "Bedbug Inspection",   color: "#7E22CE" },
+]
+
 const statusOptions = [
   { value: "pending",        label: "Pending",        color: "bg-yellow-100 text-yellow-800 border-yellow-300" },
   { value: "scheduled",      label: "Scheduled",      color: "bg-blue-100 text-blue-800 border-blue-300" },
@@ -15,20 +33,13 @@ const statusOptions = [
   { value: "rescheduled",    label: "Rescheduled",    color: "bg-purple-100 text-purple-800 border-purple-300" },
 ]
 
-const serviceLabels: Record<string,string> = {
-  pest_control: "Pest Control", termite_inspection: "Termite Inspection",
-  wood_repair: "Wood Repair", respray: "Respray", roaches: "Roaches",
-  bees: "Bees", complaint: "Complaint", property_management: "Property Management",
-  rodents: "Rodents",
-}
-
-function toLocalDate(isoString: string) {
+function getLocalDate(isoString: string) {
   if (!isoString) return ""
   const d = new Date(isoString)
   return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`
 }
 
-function toLocalTime(isoString: string) {
+function getLocalTime(isoString: string) {
   if (!isoString) return ""
   const d = new Date(isoString)
   return `${String(d.getHours()).padStart(2,"0")}:${String(d.getMinutes()).padStart(2,"0")}`
@@ -38,8 +49,8 @@ function formatDisplay(isoString: string) {
   if (!isoString) return { date: "", time: "" }
   const d = new Date(isoString)
   return {
-    date: d.toLocaleDateString("en-US", { weekday:"long", month:"long", day:"numeric" }),
-    time: d.toLocaleTimeString("en-US", { hour:"numeric", minute:"2-digit" }),
+    date: d.toLocaleDateString("en-US", { weekday:"long", month:"long", day:"numeric", timeZone:"America/Los_Angeles" }),
+    time: d.toLocaleTimeString("en-US", { hour:"numeric", minute:"2-digit", timeZone:"America/Los_Angeles" }),
   }
 }
 
@@ -52,21 +63,20 @@ export default function JobDetailClient({ job, technicians }: { job: any, techni
   const [saved, setSaved] = useState(false)
   const [error, setError] = useState("")
   const [duration, setDuration] = useState(String(job.estimated_duration_min || 60))
-
-  // These are set client-side only to avoid timezone mismatch
+  const [serviceType, setServiceType] = useState(job.service_type || "pest_control")
   const [schedDate, setSchedDate] = useState("")
   const [schedTime, setSchedTime] = useState("")
   const [displayAt, setDisplayAt] = useState(job.scheduled_at)
 
-  // Run only in browser to get correct local timezone
   useEffect(() => {
     if (job.scheduled_at) {
-      setSchedDate(toLocalDate(job.scheduled_at))
-      setSchedTime(toLocalTime(job.scheduled_at))
+      setSchedDate(getLocalDate(job.scheduled_at))
+      setSchedTime(getLocalTime(job.scheduled_at))
     }
   }, [job.scheduled_at])
 
   const currentStatus = statusOptions.find(s => s.value === status)
+  const currentService = serviceTypes.find(s => s.value === serviceType)
   const customer = job.customers as any
   const property = job.customer_properties as any
   const display = formatDisplay(displayAt)
@@ -77,8 +87,7 @@ export default function JobDetailClient({ job, technicians }: { job: any, techni
     try {
       let scheduledAt = job.scheduled_at
       if (schedDate && schedTime) {
-        // Simple local time → UTC conversion, runs in browser
-        scheduledAt = new Date(`${schedDate}T${schedTime}:00`).toISOString()
+        scheduledAt = new Date(schedDate + "T" + schedTime + ":00").toISOString()
       }
 
       const res = await fetch(`/api/jobs/${job.id}`, {
@@ -90,11 +99,11 @@ export default function JobDetailClient({ job, technicians }: { job: any, techni
           office_notes: notes,
           scheduled_at: scheduledAt,
           estimated_duration_min: parseInt(duration),
+          service_type: serviceType,
         }),
       })
       const data = await res.json()
       if (!res.ok) throw new Error(data.error)
-
       setDisplayAt(scheduledAt)
       setSaved(true)
       setTimeout(() => setSaved(false), 2000)
@@ -116,24 +125,27 @@ export default function JobDetailClient({ job, technicians }: { job: any, techni
           <ArrowLeft className="h-4 w-4 text-slate-600" />
         </button>
         <div className="flex-1">
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-3 flex-wrap">
             <h1 className="text-xl font-bold text-slate-900">{job.job_number}</h1>
             <span className={`px-2.5 py-1 rounded-full text-xs font-semibold border ${currentStatus?.color || "bg-slate-100 text-slate-600"}`}>
               {currentStatus?.label || status}
             </span>
+            <span className="flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold border border-slate-200 bg-white">
+              <span className="w-2.5 h-2.5 rounded-full" style={{ background: currentService?.color || "#6B7280" }}></span>
+              {currentService?.label || serviceType}
+            </span>
           </div>
-          <p className="text-sm text-slate-500 mt-0.5">{serviceLabels[job.service_type] || job.service_type}</p>
         </div>
       </div>
 
-      <div className="grid grid-cols-2 gap-4">
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         <div className="bg-white rounded-xl border border-slate-200 shadow-sm p-5 space-y-3">
           <h2 className="text-xs font-bold text-slate-400 uppercase tracking-wide">Customer</h2>
           <p className="font-bold text-slate-900 text-lg">{customer?.name}</p>
           {customer?.phone_primary && (
             <div className="flex items-center gap-2 text-sm text-slate-600">
               <Phone className="h-3.5 w-3.5 text-slate-400" />
-              {customer.phone_primary}
+              <a href={`tel:${customer.phone_primary}`} className="hover:text-blue-600">{customer.phone_primary}</a>
             </div>
           )}
           {property?.address && (
@@ -152,7 +164,7 @@ export default function JobDetailClient({ job, technicians }: { job: any, techni
         <div className="bg-white rounded-xl border border-slate-200 shadow-sm p-5 space-y-3">
           <h2 className="text-xs font-bold text-slate-400 uppercase tracking-wide">Schedule</h2>
           {displayAt && (
-            <div className="flex items-center gap-2 text-sm text-slate-700 mb-2">
+            <div className="flex items-center gap-2 text-sm text-slate-700">
               <Clock className="h-3.5 w-3.5 text-slate-400" />
               <div>
                 <p className="font-semibold">{display.date}</p>
@@ -187,18 +199,35 @@ export default function JobDetailClient({ job, technicians }: { job: any, techni
           </div>
         </div>
 
+        <div>
+          <label className={labelClass}>Service Type</label>
+          <div className="grid grid-cols-3 gap-2">
+            {serviceTypes.map(s => (
+              <button key={s.value} type="button"
+                onClick={() => setServiceType(s.value)}
+                className="flex items-center gap-2 px-3 py-2 rounded-lg border text-left transition-all"
+                style={{
+                  borderColor: serviceType === s.value ? s.color : "#e2e8f0",
+                  borderWidth: serviceType === s.value ? "2px" : "1px",
+                  background: serviceType === s.value ? s.color + "12" : "white",
+                }}>
+                <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ background: s.color }}></span>
+                <span className="text-xs text-slate-700 leading-tight">{s.label}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+
         <div className="grid grid-cols-3 gap-4">
           <div>
             <label className={labelClass}>Date</label>
             <input type="date" value={schedDate}
-              onChange={e => setSchedDate(e.target.value)}
-              className={inputClass} />
+              onChange={e => setSchedDate(e.target.value)} className={inputClass} />
           </div>
           <div>
             <label className={labelClass}>Time</label>
             <input type="time" value={schedTime}
-              onChange={e => setSchedTime(e.target.value)}
-              className={inputClass} />
+              onChange={e => setSchedTime(e.target.value)} className={inputClass} />
           </div>
           <div>
             <label className={labelClass}>Duration</label>
@@ -231,9 +260,7 @@ export default function JobDetailClient({ job, technicians }: { job: any, techni
         </div>
 
         {error && (
-          <div className="px-4 py-3 rounded-lg bg-red-50 border border-red-200 text-sm text-red-700">
-            {error}
-          </div>
+          <div className="px-4 py-3 rounded-lg bg-red-50 border border-red-200 text-sm text-red-700">{error}</div>
         )}
 
         <button onClick={handleSave} disabled={saving}

@@ -7,12 +7,11 @@ export async function PATCH(request: NextRequest, { params }: { params: { id: st
   try {
     const supabase = createAdminClient()
     const body = await request.json()
-    const { status, technician_id, office_notes, scheduled_at, estimated_duration_min, technician_notes } = body
+    const { status, technician_id, office_notes, scheduled_at, estimated_duration_min, technician_notes, service_type } = body
 
-    // Get current job state before update
     const { data: currentJob } = await supabase
       .from("jobs")
-      .select("technician_id, scheduled_at, job_number, gcal_event_id, customers(name), customer_properties(address)")
+      .select("technician_id, scheduled_at, job_number, gcal_event_id, service_type, customers(name), customer_properties(address)")
       .eq("id", params.id)
       .single()
 
@@ -20,6 +19,7 @@ export async function PATCH(request: NextRequest, { params }: { params: { id: st
     if (scheduled_at) updateData.scheduled_at = scheduled_at
     if (estimated_duration_min) updateData.estimated_duration_min = parseInt(estimated_duration_min)
     if (technician_notes) updateData.technician_notes = technician_notes
+    if (service_type) updateData.service_type = service_type
 
     const { error } = await supabase
       .from("jobs")
@@ -28,7 +28,7 @@ export async function PATCH(request: NextRequest, { params }: { params: { id: st
 
     if (error) return NextResponse.json({ error: error.message }, { status: 500 })
 
-    // Sync to Google Calendar if date/time changed or technician changed
+    // Sync to Google Calendar
     const newScheduledAt = scheduled_at || currentJob?.scheduled_at
     if (newScheduledAt) {
       const { data: techData } = technician_id ? await supabase
@@ -39,11 +39,12 @@ export async function PATCH(request: NextRequest, { params }: { params: { id: st
 
       const customerName = (currentJob?.customers as any)?.name || ""
       const address = (currentJob?.customer_properties as any)?.address || ""
+      const finalServiceType = service_type || currentJob?.service_type || "pest_control"
 
       const gcalEventId = await syncJobToCalendar({
         id: params.id,
         job_number: currentJob?.job_number || "",
-        service_type: body.service_type || "pest_control",
+        service_type: finalServiceType,
         scheduled_at: newScheduledAt,
         estimated_duration_min: estimated_duration_min || 60,
         office_notes,
@@ -60,7 +61,7 @@ export async function PATCH(request: NextRequest, { params }: { params: { id: st
       }
     }
 
-    // Send SMS notifications
+    // SMS notifications
     if (technician_id && scheduled_at) {
       const { data: tech } = await supabase
         .from("technicians")
@@ -74,17 +75,14 @@ export async function PATCH(request: NextRequest, { params }: { params: { id: st
           { weekday: "long", month: "long", day: "numeric", timeZone: "America/Los_Angeles" })
         const timeStr = new Date(scheduled_at).toLocaleTimeString("en-US",
           { hour: "numeric", minute: "2-digit", timeZone: "America/Los_Angeles" })
-
         const customerName = (currentJob?.customers as any)?.name || ""
         const address = (currentJob?.customer_properties as any)?.address || ""
         const jobNumber = currentJob?.job_number || ""
 
         if (technician_id !== currentJob?.technician_id) {
-          await sendSMS(techUser.phone,
-            jobAssignedMessage(jobNumber, customerName, dateStr, timeStr, address))
+          await sendSMS(techUser.phone, jobAssignedMessage(jobNumber, customerName, dateStr, timeStr, address))
         } else if (scheduled_at !== currentJob?.scheduled_at) {
-          await sendSMS(techUser.phone,
-            jobRescheduledMessage(jobNumber, customerName, dateStr, timeStr))
+          await sendSMS(techUser.phone, jobRescheduledMessage(jobNumber, customerName, dateStr, timeStr))
         }
       }
     }
