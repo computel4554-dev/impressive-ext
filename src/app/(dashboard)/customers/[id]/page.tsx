@@ -75,7 +75,14 @@ export default async function CustomerDetailPage({ params }: { params: { id: str
           <ArrowLeft className="h-4 w-4 text-slate-600" />
         </Link>
         <div>
-          <p className="text-xs text-slate-400">Customers / <span className="text-slate-600">{customer.name}</span></p>
+          <div className="flex items-center justify-between w-full">
+  <p className="text-xs text-slate-400">Customers / <span className="text-slate-600">{customer.name}</span></p>
+  <Link href={`/customers/${customer.id}/edit`}
+    className="px-3 py-1.5 rounded-lg text-xs font-semibold text-white"
+    style={{ background: "#1A56E8" }}>
+    Edit
+  </Link>
+</div>
         </div>
       </div>
 
