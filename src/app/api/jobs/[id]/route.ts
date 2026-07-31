@@ -3,6 +3,56 @@ import { createAdminClient } from "@/lib/supabase/admin"
 import { sendSMS, jobRescheduledMessage, jobAssignedMessage } from "@/lib/sms"
 import { syncJobToCalendar } from "@/lib/google-calendar"
 
+async function createFollowUpJob(
+  supabase: any,
+  currentJob: any,
+  daysAhead: number,
+  serviceType: string,
+  notes: string
+) {
+  try {
+    const followUpDate = new Date(currentJob.scheduled_at || new Date())
+    followUpDate.setDate(followUpDate.getDate() + daysAhead)
+    followUpDate.setHours(8, 0, 0, 0)
+
+    const { data: newJob } = await supabase.from("jobs").insert({
+      customer_id: currentJob.customer_id,
+      property_id: currentJob.property_id,
+      technician_id: currentJob.technician_id,
+      service_type: serviceType,
+      status: "scheduled",
+      priority: "normal",
+      scheduled_at: followUpDate.toISOString(),
+      estimated_duration_min: 60,
+      office_notes: notes,
+    }).select("id,job_number").single()
+
+    if (newJob) {
+      // Sync to Google Calendar
+      const customerName = currentJob.customers?.name || ""
+      const address = currentJob.customer_properties?.address || ""
+      const techName = currentJob.technician?.users?.full_name
+
+      await syncJobToCalendar({
+        id: newJob.id,
+        job_number: newJob.job_number,
+        service_type: serviceType,
+        scheduled_at: followUpDate.toISOString(),
+        estimated_duration_min: 60,
+        office_notes: notes,
+        customer_name: customerName,
+        address,
+        technician_name: techName,
+      })
+    }
+
+    return newJob
+  } catch (err) {
+    console.error("Follow-up job creation error:", err)
+    return null
+  }
+}
+
 export async function PATCH(request: NextRequest, { params }: { params: { id: string } }) {
   try {
     const supabase = createAdminClient()
@@ -11,10 +61,11 @@ export async function PATCH(request: NextRequest, { params }: { params: { id: st
 
     const { data: currentJob } = await supabase
       .from("jobs")
-      .select("technician_id, scheduled_at, job_number, gcal_event_id, service_type, customers(name), customer_properties(address)")
+      .select("technician_id, scheduled_at, job_number, gcal_event_id, service_type, customer_id, property_id, customers(name), customer_properties(address), technician:technicians(users(full_name))")
       .eq("id", params.id)
       .single()
 
+    const previousStatus = currentJob?.status
     const updateData: any = { status, technician_id: technician_id || null, office_notes }
     if (scheduled_at) updateData.scheduled_at = scheduled_at
     if (estimated_duration_min) updateData.estimated_duration_min = parseInt(estimated_duration_min)
@@ -28,7 +79,34 @@ export async function PATCH(request: NextRequest, { params }: { params: { id: st
 
     if (error) return NextResponse.json({ error: error.message }, { status: 500 })
 
-    // Sync to Google Calendar
+    const finalServiceType = service_type || currentJob?.service_type
+
+    // ── AUTO FOLLOW-UP JOBS ──────────────────────────────────
+    if (status === "completed" && previousStatus !== "completed") {
+      // Rodents → follow-up in 4 days
+      if (finalServiceType === "rodents") {
+        await createFollowUpJob(
+          supabase,
+          { ...currentJob, technician_id: technician_id || currentJob?.technician_id },
+          4,
+          "rodents",
+          `Auto follow-up from job ${currentJob?.job_number}. Check rodent bait stations and activity.`
+        )
+      }
+
+      // Pest Control → follow-up in 6 months
+      if (finalServiceType === "pest_control") {
+        await createFollowUpJob(
+          supabase,
+          { ...currentJob, technician_id: technician_id || currentJob?.technician_id },
+          180,
+          "pest_control",
+          `6-month follow-up from job ${currentJob?.job_number}. Semi-annual pest control service.`
+        )
+      }
+    }
+
+    // ── GOOGLE CALENDAR SYNC ─────────────────────────────────
     const newScheduledAt = scheduled_at || currentJob?.scheduled_at
     if (newScheduledAt) {
       const { data: techData } = technician_id ? await supabase
@@ -39,7 +117,6 @@ export async function PATCH(request: NextRequest, { params }: { params: { id: st
 
       const customerName = (currentJob?.customers as any)?.name || ""
       const address = (currentJob?.customer_properties as any)?.address || ""
-      const finalServiceType = service_type || currentJob?.service_type || "pest_control"
 
       const gcalEventId = await syncJobToCalendar({
         id: params.id,
@@ -61,7 +138,7 @@ export async function PATCH(request: NextRequest, { params }: { params: { id: st
       }
     }
 
-    // SMS notifications
+    // ── SMS NOTIFICATIONS ────────────────────────────────────
     if (technician_id && scheduled_at) {
       const { data: tech } = await supabase
         .from("technicians")
