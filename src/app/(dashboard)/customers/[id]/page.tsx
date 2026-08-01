@@ -2,7 +2,7 @@ import { createClient } from "@/lib/supabase/server"
 import { notFound } from "next/navigation"
 import { Phone, Mail, MapPin, ArrowLeft, Calendar, ClipboardList, CheckCircle2 } from "lucide-react"
 import Link from "next/link"
-
+import { DeleteCustomerButton } from "./DeleteCustomerButton"
 const serviceLabels: Record<string,string> = {
   pest_control: "Pest Control", termite_inspection: "Termite Inspection",
   wood_repair: "Wood Repair", respray: "Respray", roaches: "Roaches",
@@ -77,11 +77,14 @@ export default async function CustomerDetailPage({ params }: { params: { id: str
         <div>
           <div className="flex items-center justify-between w-full">
   <p className="text-xs text-slate-400">Customers / <span className="text-slate-600">{customer.name}</span></p>
+ <div className="flex items-center gap-2">
   <Link href={`/customers/${customer.id}/edit`}
     className="px-3 py-1.5 rounded-lg text-xs font-semibold text-white"
     style={{ background: "#1A56E8" }}>
     Edit
   </Link>
+  <DeleteCustomerButton customerId={customer.id} customerName={customer.name} />
+</div> 
 </div>
         </div>
       </div>
