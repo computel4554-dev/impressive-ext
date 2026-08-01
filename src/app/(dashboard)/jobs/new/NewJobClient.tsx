@@ -3,21 +3,21 @@ import { useState, useEffect, useRef } from "react"
 import { useRouter } from "next/navigation"
 
 const serviceTypes = [
-  { value: "pest_control",        label: "Pest Control",           color: "#2563EB" },
-  { value: "termite_inspection",  label: "Termite Inspection",     color: "#16A34A" },
-  { value: "wood_repair",         label: "Wood Repair",            color: "#EA580C" },
-  { value: "respray",             label: "Respray",                color: "#7C3AED" },
-  { value: "roaches",             label: "Roaches",                color: "#0891B2" },
-  { value: "bees",                label: "Bees",                   color: "#CA8A04" },
-  { value: "complaint",           label: "Complaint",              color: "#DC2626" },
-  { value: "property_management", label: "Property Management",    color: "#6B7280" },
-  { value: "rodents",             label: "Rodents",                color: "#92400E" },
-  { value: "flea_treatment",      label: "Flea Treatment",         color: "#BE185D" },
-  { value: "rodent_inspection",   label: "Rodent Inspection",      color: "#78350F" },
-  { value: "rodent_exclusion",    label: "Rodent Exclusion",       color: "#A16207" },
-  { value: "wasp_removal",        label: "Wasp Removal",           color: "#F59E0B" },
-  { value: "bedbug_treatment",    label: "Bedbug Treatment",       color: "#1D4ED8" },
-  { value: "bedbug_inspection",   label: "Bedbug Inspection",      color: "#7E22CE" },
+  { value: "pest_control",        label: "Pest Control",        color: "#2563EB" },
+  { value: "termite_inspection",  label: "Termite Inspection",  color: "#16A34A" },
+  { value: "wood_repair",         label: "Wood Repair",         color: "#EA580C" },
+  { value: "respray",             label: "Respray",             color: "#7C3AED" },
+  { value: "roaches",             label: "Roaches",             color: "#0891B2" },
+  { value: "bees",                label: "Bees",                color: "#CA8A04" },
+  { value: "complaint",           label: "Complaint",           color: "#DC2626" },
+  { value: "property_management", label: "Property Management", color: "#6B7280" },
+  { value: "rodents",             label: "Rodents",             color: "#92400E" },
+  { value: "flea_treatment",      label: "Flea Treatment",      color: "#BE185D" },
+  { value: "rodent_inspection",   label: "Rodent Inspection",   color: "#78350F" },
+  { value: "rodent_exclusion",    label: "Rodent Exclusion",    color: "#A16207" },
+  { value: "wasp_removal",        label: "Wasp Removal",        color: "#F59E0B" },
+  { value: "bedbug_treatment",    label: "Bedbug Treatment",    color: "#1D4ED8" },
+  { value: "bedbug_inspection",   label: "Bedbug Inspection",   color: "#7E22CE" },
 ]
 
 export default function NewJobClient({ technicians }: { technicians: any[] }) {
@@ -30,7 +30,7 @@ export default function NewJobClient({ technicians }: { technicians: any[] }) {
   const suggestionsRef = useRef<HTMLDivElement>(null)
 
   const [form, setForm] = useState({
-    customer_name: "", address: "", phone: "",
+    customer_name: "", address: "", city: "Ontario", state: "CA", zip: "", email: "", phone: "",
     service_type: "pest_control", scheduled_date: "",
     scheduled_time: "", duration: "60", priority: "normal",
     office_notes: "", technician_id: "",
@@ -58,7 +58,13 @@ export default function NewJobClient({ technicians }: { technicians: any[] }) {
     setSelectedCustomerId(customer.id)
     set("customer_name", customer.name)
     if (customer.phone_primary) set("phone", customer.phone_primary)
-    if (customer.properties?.[0]?.address) set("address", customer.properties[0].address)
+    if (customer.email) set("email", customer.email)
+    if (customer.properties?.[0]) {
+      const p = customer.properties[0]
+      if (p.address) set("address", p.address)
+      if (p.city) set("city", p.city)
+      if (p.zip) set("zip", p.zip)
+    }
     setShowSuggestions(false)
     setSuggestions([])
   }
@@ -98,6 +104,7 @@ export default function NewJobClient({ technicians }: { technicians: any[] }) {
         <p className="text-sm text-slate-500 mt-0.5">Schedule a new service visit</p>
       </div>
       <form onSubmit={handleSubmit} className="space-y-5">
+
         <div className="bg-white rounded-xl border border-slate-200 shadow-sm p-5 space-y-4">
           <h2 className="font-semibold text-slate-700 text-sm uppercase tracking-wide">Customer</h2>
           <div>
@@ -130,18 +137,41 @@ export default function NewJobClient({ technicians }: { technicians: any[] }) {
               <p className="text-xs text-green-600 mt-1 font-semibold">✓ Existing customer selected</p>
             )}
           </div>
+
           <div className="grid grid-cols-2 gap-4">
             <div>
               <label className={labelClass}>Phone</label>
-              <input type="tel" value={form.phone}
-                onChange={e => set("phone", e.target.value)}
+              <input type="tel" value={form.phone} onChange={e => set("phone", e.target.value)}
                 className={inputClass} placeholder="(951) 555-0000" />
             </div>
             <div>
-              <label className={labelClass}>Address</label>
-              <input type="text" value={form.address}
-                onChange={e => set("address", e.target.value)}
-                className={inputClass} placeholder="123 Main St" />
+              <label className={labelClass}>Email</label>
+              <input type="email" value={form.email} onChange={e => set("email", e.target.value)}
+                className={inputClass} placeholder="email@example.com" />
+            </div>
+          </div>
+
+          <div>
+            <label className={labelClass}>Address</label>
+            <input type="text" value={form.address} onChange={e => set("address", e.target.value)}
+              className={inputClass} placeholder="123 Main St" />
+          </div>
+
+          <div className="grid grid-cols-3 gap-4">
+            <div className="col-span-1">
+              <label className={labelClass}>City</label>
+              <input type="text" value={form.city} onChange={e => set("city", e.target.value)}
+                className={inputClass} placeholder="Ontario" />
+            </div>
+            <div>
+              <label className={labelClass}>State</label>
+              <input type="text" value={form.state} onChange={e => set("state", e.target.value)}
+                className={inputClass} placeholder="CA" />
+            </div>
+            <div>
+              <label className={labelClass}>ZIP</label>
+              <input type="text" value={form.zip} onChange={e => set("zip", e.target.value)}
+                className={inputClass} placeholder="91762" />
             </div>
           </div>
         </div>
@@ -205,6 +235,11 @@ export default function NewJobClient({ technicians }: { technicians: any[] }) {
                 <option value="120">2 hours</option>
                 <option value="180">3 hours</option>
                 <option value="240">4 hours</option>
+                <option value="480">1 day</option>
+                <option value="960">2 days</option>
+                <option value="1440">3 days</option>
+                <option value="1920">4 days</option>
+                <option value="2400">5 days</option>
               </select>
             </div>
           </div>

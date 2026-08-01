@@ -1,20 +1,30 @@
 ﻿import { NextRequest, NextResponse } from "next/server"
 import { createAdminClient } from "@/lib/supabase/admin"
 import { syncJobToCalendar } from "@/lib/google-calendar"
+import { sendSMS, jobAssignedMessage } from "@/lib/sms"
 
 export async function POST(request: NextRequest) {
   try {
     const supabase = createAdminClient()
     const body = await request.json()
-    const { customer_name, phone, address, service_type, scheduled_date,
-            scheduled_time, duration, priority, office_notes,
-            technician_id, existing_customer_id } = body
+    const {
+      customer_name, phone, email, address, city, state, zip,
+      service_type, scheduled_date, scheduled_time, scheduled_at,
+      duration, priority, office_notes, technician_id, existing_customer_id
+    } = body
 
     // 1. Use existing customer or create new one
     let customerId: string
 
     if (existing_customer_id) {
       customerId = existing_customer_id
+      // Update email/phone if provided
+      if (email || phone) {
+        await supabase.from("customers").update({
+          ...(email && { email }),
+          ...(phone && { phone_primary: phone }),
+        }).eq("id", existing_customer_id)
+      }
     } else {
       const { data: existing } = await supabase
         .from("customers")
@@ -27,8 +37,13 @@ export async function POST(request: NextRequest) {
       } else {
         const { data: newCustomer, error: custErr } = await supabase
           .from("customers")
-          .insert({ name: customer_name.trim(), phone_primary: phone || null,
-                    account_status: "active", customer_type: "residential" })
+          .insert({
+            name: customer_name.trim(),
+            phone_primary: phone || null,
+            email: email || null,
+            account_status: "active",
+            customer_type: "residential",
+          })
           .select("id")
           .single()
         if (custErr || !newCustomer) return NextResponse.json(
@@ -42,21 +57,25 @@ export async function POST(request: NextRequest) {
     if (address?.trim()) {
       const { data: prop } = await supabase
         .from("customer_properties")
-        .insert({ customer_id: customerId, address: address.trim(),
-                  city: "Ontario", state: "CA", zip: "", is_primary: true })
+        .insert({
+          customer_id: customerId,
+          address: address.trim(),
+          city: city || "Ontario",
+          state: state || "CA",
+          zip: zip || "",
+          is_primary: true,
+        })
         .select("id")
         .single()
       if (prop) propertyId = prop.id
     }
 
-    // 3. Build scheduled_at
-    // Use pre-computed ISO from browser if available (correct timezone)
-// Fallback to server construction if not
-let scheduledAt: string | null = body.scheduled_at || null
-if (!scheduledAt && scheduled_date) {
-  const time = scheduled_time || "08:00"
-  scheduledAt = new Date(`${scheduled_date}T${time}`).toISOString()
-}
+    // 3. Use pre-computed scheduled_at from browser or build from fields
+    let scheduledAt: string | null = scheduled_at || null
+    if (!scheduledAt && scheduled_date) {
+      const time = scheduled_time || "08:00"
+      scheduledAt = new Date(`${scheduled_date}T${time}`).toISOString()
+    }
 
     // 4. Create job
     const { data: newJob, error: jobErr } = await supabase.from("jobs").insert({
@@ -74,18 +93,32 @@ if (!scheduledAt && scheduled_date) {
     if (jobErr || !newJob) return NextResponse.json(
       { error: "Could not create job: " + jobErr?.message }, { status: 500 })
 
-    // 5. Sync to Google Calendar if scheduled
+    // 5. SMS to technician
+    if (technician_id && scheduledAt) {
+      const { data: tech } = await supabase
+        .from("technicians")
+        .select("users(full_name, phone)")
+        .eq("id", technician_id)
+        .single()
+      const techUser = (tech?.users as any)
+      if (techUser?.phone) {
+        const dateStr = new Date(scheduledAt).toLocaleDateString("en-US",
+          { weekday: "long", month: "long", day: "numeric", timeZone: "America/Los_Angeles" })
+        const timeStr = new Date(scheduledAt).toLocaleTimeString("en-US",
+          { hour: "numeric", minute: "2-digit", timeZone: "America/Los_Angeles" })
+        await sendSMS(techUser.phone,
+          jobAssignedMessage(newJob.job_number, customer_name.trim(), dateStr, timeStr, address?.trim() || ""))
+      }
+    }
+
+    // 6. Sync to Google Calendar
     if (scheduledAt) {
       let techName: string | undefined
       if (technician_id) {
         const { data: tech } = await supabase
-          .from("technicians")
-          .select("users(full_name)")
-          .eq("id", technician_id)
-          .single()
+          .from("technicians").select("users(full_name)").eq("id", technician_id).single()
         techName = (tech?.users as any)?.full_name
       }
-
       const gcalEventId = await syncJobToCalendar({
         id: newJob.id,
         job_number: newJob.job_number,
@@ -97,11 +130,8 @@ if (!scheduledAt && scheduled_date) {
         address: address?.trim(),
         technician_name: techName,
       })
-
       if (gcalEventId) {
-        await supabase.from("jobs")
-          .update({ gcal_event_id: gcalEventId })
-          .eq("id", newJob.id)
+        await supabase.from("jobs").update({ gcal_event_id: gcalEventId }).eq("id", newJob.id)
       }
     }
 
