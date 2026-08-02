@@ -11,12 +11,13 @@ export default async function CustomersPage({
   const q = searchParams.q || ""
 
   let query = supabase
-    .from("customers")
-    .select("id,name,customer_type,email,phone_primary,account_status")
-    .order("name")
+  .from("customers")
+  .select("id,name,customer_type,email,phone_primary,account_status,customer_properties(address,city)")
+  .order("name")
 
   if (q) {
-    query = query.or(`name.ilike.%${q}%,phone_primary.ilike.%${q}%,email.ilike.%${q}%`)
+   query = query.or(`name.ilike.%${q}%,phone_primary.ilike.%${q}%,email.ilike.%${q}%`)
+
   }
 
   const { data: customers } = await query
@@ -41,7 +42,7 @@ export default async function CustomersPage({
             type="text"
             name="q"
             defaultValue={q}
-            placeholder="Search by name, phone or email..."
+           placeholder="Search by name, phone, email or address..."
             className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white shadow-sm"
           />
           {q && (
