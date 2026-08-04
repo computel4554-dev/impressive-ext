@@ -1,4 +1,5 @@
 ﻿import { createClient } from "@/lib/supabase/server"
+import { createAdminClient } from "@/lib/supabase/admin"
 import { Users, Building2, Home, Search } from "lucide-react"
 import Link from "next/link"
 
@@ -7,21 +8,41 @@ export default async function CustomersPage({
 }: {
   searchParams: { q?: string }
 }) {
-  const supabase = await createClient()
   const q = searchParams.q || ""
+  const supabase = createAdminClient()
 
-  let query = supabase
-  .from("customers")
-  .select("id,name,customer_type,email,phone_primary,account_status,customer_properties(address,city)")
-  .order("name")
+  let list: any[] = []
 
-  if (q) {
-   query = query.or(`name.ilike.%${q}%,phone_primary.ilike.%${q}%,email.ilike.%${q}%`)
+  if (q.length >= 2) {
+    // Search by name, phone, email
+    const { data: byName } = await supabase
+      .from("customers")
+      .select("id,name,customer_type,email,phone_primary,account_status")
+      .or(`name.ilike.%${q}%,phone_primary.ilike.%${q}%,email.ilike.%${q}%`)
+      .eq("account_status", "active")
+      .order("name")
+      .limit(50)
 
+    // Search by address
+    const { data: byAddress } = await supabase
+      .from("customer_properties")
+      .select("customer_id,address,customers(id,name,customer_type,email,phone_primary,account_status)")
+      .ilike("address", `%${q}%`)
+      .limit(50)
+
+    const existingIds = new Set((byName || []).map((c: any) => c.id))
+    const fromAddress = (byAddress || [])
+      .filter((p: any) => p.customers && !existingIds.has(p.customers.id))
+      .map((p: any) => p.customers)
+
+    list = [...(byName || []), ...fromAddress]
+  } else {
+    const { data } = await supabase
+      .from("customers")
+      .select("id,name,customer_type,email,phone_primary,account_status")
+      .order("name")
+    list = data || []
   }
-
-  const { data: customers } = await query
-  const list = customers || []
 
   return (
     <div className="p-6 space-y-5">
@@ -34,7 +55,6 @@ export default async function CustomersPage({
         </div>
       </div>
 
-      {/* Search bar */}
       <form method="GET" action="/customers">
         <div className="relative">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
@@ -42,7 +62,7 @@ export default async function CustomersPage({
             type="text"
             name="q"
             defaultValue={q}
-           placeholder="Search by name, phone, email or address..."
+            placeholder="Search by name, phone, email or address..."
             className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white shadow-sm"
           />
           {q && (
