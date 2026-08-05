@@ -21,6 +21,14 @@ const serviceTypes = [
   { value: "wasp_removal",        label: "Wasp Removal",        color: "#F59E0B" },
   { value: "bedbug_treatment",    label: "Bedbug Treatment",    color: "#1D4ED8" },
   { value: "bedbug_inspection",   label: "Bedbug Inspection",   color: "#7E22CE" },
+  { value: "mosquito_control",    label: "Mosquito Control",    color: "#0D9488" },
+  { value: "ant_elimination",     label: "Ant Elimination",     color: "#B91C1C" },
+  { value: "fumigation",          label: "Fumigation",          color: "#475569" },
+  { value: "crew_work",           label: "Crew Work",           color: "#1E3A5F" },
+  { value: "local_treatment",     label: "Local Treatment",     color: "#166534" },
+  { value: "sign_off_wood",       label: "Sign off Wood",       color: "#C2410C" },
+  { value: "fume_bags_drop_off",  label: "Fume Bags Drop Off",  color: "#854D0E" },
+  { value: "alonso_personal_day", label: "Alonso Personal Day", color: "#0C4A6E" },
 ]
 
 const statusOptions = [
@@ -36,13 +44,13 @@ const statusOptions = [
 function getLocalDate(isoString: string) {
   if (!isoString) return ""
   const d = new Date(isoString)
-  return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`
+  return d.getFullYear() + "-" + String(d.getMonth()+1).padStart(2,"0") + "-" + String(d.getDate()).padStart(2,"0")
 }
 
 function getLocalTime(isoString: string) {
   if (!isoString) return ""
   const d = new Date(isoString)
-  return `${String(d.getHours()).padStart(2,"0")}:${String(d.getMinutes()).padStart(2,"0")}`
+  return String(d.getHours()).padStart(2,"0") + ":" + String(d.getMinutes()).padStart(2,"0")
 }
 
 function formatDisplay(isoString: string) {
@@ -63,7 +71,9 @@ export default function JobDetailClient({ job, technicians }: { job: any, techni
   const [saved, setSaved] = useState(false)
   const [error, setError] = useState("")
   const [duration, setDuration] = useState(String(job.estimated_duration_min || 60))
-  const [serviceType, setServiceType] = useState(job.service_type || "pest_control")
+  const [selectedServices, setSelectedServices] = useState<string[]>(
+    job.service_types?.length > 0 ? job.service_types : [job.service_type || "pest_control"]
+  )
   const [schedDate, setSchedDate] = useState("")
   const [schedTime, setSchedTime] = useState("")
   const [displayAt, setDisplayAt] = useState(job.scheduled_at)
@@ -75,11 +85,21 @@ export default function JobDetailClient({ job, technicians }: { job: any, techni
     }
   }, [job.scheduled_at])
 
+  function toggleService(value: string) {
+    setSelectedServices(prev => {
+      if (prev.includes(value)) {
+        if (prev.length === 1) return prev
+        return prev.filter(s => s !== value)
+      }
+      return [...prev, value]
+    })
+  }
+
   const currentStatus = statusOptions.find(s => s.value === status)
-  const currentService = serviceTypes.find(s => s.value === serviceType)
   const customer = job.customers as any
   const property = job.customer_properties as any
   const display = formatDisplay(displayAt)
+  const primaryService = serviceTypes.find(s => s.value === selectedServices[0])
 
   async function handleSave() {
     setSaving(true)
@@ -87,10 +107,12 @@ export default function JobDetailClient({ job, technicians }: { job: any, techni
     try {
       let scheduledAt = job.scheduled_at
       if (schedDate && schedTime) {
-        scheduledAt = new Date(schedDate + "T" + schedTime + ":00").toISOString()
+        const localDate = new Date(schedDate + "T" + schedTime + ":00")
+        const tzOffset = localDate.getTimezoneOffset() * 60000
+        scheduledAt = new Date(localDate.getTime() - tzOffset).toISOString()
       }
 
-      const res = await fetch(`/api/jobs/${job.id}`, {
+      const res = await fetch("/api/jobs/" + job.id, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -99,7 +121,8 @@ export default function JobDetailClient({ job, technicians }: { job: any, techni
           office_notes: notes,
           scheduled_at: scheduledAt,
           estimated_duration_min: parseInt(duration),
-          service_type: serviceType,
+          service_type: selectedServices[0],
+          service_types: selectedServices,
         }),
       })
       const data = await res.json()
@@ -127,13 +150,20 @@ export default function JobDetailClient({ job, technicians }: { job: any, techni
         <div className="flex-1">
           <div className="flex items-center gap-3 flex-wrap">
             <h1 className="text-xl font-bold text-slate-900">{job.job_number}</h1>
-            <span className={`px-2.5 py-1 rounded-full text-xs font-semibold border ${currentStatus?.color || "bg-slate-100 text-slate-600"}`}>
+            <span className={"px-2.5 py-1 rounded-full text-xs font-semibold border " + (currentStatus?.color || "bg-slate-100 text-slate-600")}>
               {currentStatus?.label || status}
             </span>
-            <span className="flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold border border-slate-200 bg-white">
-              <span className="w-2.5 h-2.5 rounded-full" style={{ background: currentService?.color || "#6B7280" }}></span>
-              {currentService?.label || serviceType}
-            </span>
+          </div>
+          <div className="flex flex-wrap gap-1.5 mt-1.5">
+            {selectedServices.map(sv => {
+              const s = serviceTypes.find(x => x.value === sv)
+              return s ? (
+                <span key={sv} className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-semibold text-white"
+                  style={{ background: s.color }}>
+                  {s.label}
+                </span>
+              ) : null
+            })}
           </div>
         </div>
       </div>
@@ -145,7 +175,7 @@ export default function JobDetailClient({ job, technicians }: { job: any, techni
           {customer?.phone_primary && (
             <div className="flex items-center gap-2 text-sm text-slate-600">
               <Phone className="h-3.5 w-3.5 text-slate-400" />
-              <a href={`tel:${customer.phone_primary}`} className="hover:text-blue-600">{customer.phone_primary}</a>
+              <a href={"tel:" + customer.phone_primary} className="hover:text-blue-600">{customer.phone_primary}</a>
             </div>
           )}
           {property?.address && (
@@ -174,7 +204,7 @@ export default function JobDetailClient({ job, technicians }: { job: any, techni
           )}
           <div>
             <p className="text-xs font-semibold text-slate-400 uppercase tracking-wide mb-1.5">Priority</p>
-            <span className={`px-2.5 py-1 rounded-full text-xs font-semibold ${job.priority === "urgent" ? "bg-red-100 text-red-700" : job.priority === "high" ? "bg-orange-100 text-orange-700" : "bg-slate-100 text-slate-600"}`}>
+            <span className={"px-2.5 py-1 rounded-full text-xs font-semibold " + (job.priority === "urgent" ? "bg-red-100 text-red-700" : job.priority === "high" ? "bg-orange-100 text-orange-700" : "bg-slate-100 text-slate-600")}>
               {job.priority}
             </span>
           </div>
@@ -192,7 +222,7 @@ export default function JobDetailClient({ job, technicians }: { job: any, techni
           <div className="flex flex-wrap gap-2">
             {statusOptions.map(s => (
               <button key={s.value} onClick={() => setStatus(s.value)}
-                className={`px-3 py-1.5 rounded-full text-xs font-semibold border transition-all ${status === s.value ? s.color + " ring-2 ring-offset-1 ring-blue-400" : "bg-white text-slate-500 border-slate-200 hover:border-slate-300"}`}>
+                className={"px-3 py-1.5 rounded-full text-xs font-semibold border transition-all " + (status === s.value ? s.color + " ring-2 ring-offset-1 ring-blue-400" : "bg-white text-slate-500 border-slate-200 hover:border-slate-300")}>
                 {s.label}
               </button>
             ))}
@@ -200,22 +230,50 @@ export default function JobDetailClient({ job, technicians }: { job: any, techni
         </div>
 
         <div>
-          <label className={labelClass}>Service Type</label>
+          <label className={labelClass}>
+            Service Type — Select one or more
+            {selectedServices.length > 1 && (
+              <span className="ml-2 px-2 py-0.5 rounded-full text-xs font-bold text-white" style={{ background: "#1A56E8" }}>
+                {selectedServices.length} selected
+              </span>
+            )}
+          </label>
           <div className="grid grid-cols-3 gap-2">
-            {serviceTypes.map(s => (
-              <button key={s.value} type="button"
-                onClick={() => setServiceType(s.value)}
-                className="flex items-center gap-2 px-3 py-2 rounded-lg border text-left transition-all"
-                style={{
-                  borderColor: serviceType === s.value ? s.color : "#e2e8f0",
-                  borderWidth: serviceType === s.value ? "2px" : "1px",
-                  background: serviceType === s.value ? s.color + "12" : "white",
-                }}>
-                <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ background: s.color }}></span>
-                <span className="text-xs text-slate-700 leading-tight">{s.label}</span>
-              </button>
-            ))}
+            {serviceTypes.map(s => {
+              const isSelected = selectedServices.includes(s.value)
+              return (
+                <button key={s.value} type="button"
+                  onClick={() => toggleService(s.value)}
+                  className="flex items-center gap-2 px-3 py-2 rounded-lg border text-left transition-all"
+                  style={{
+                    borderColor: isSelected ? s.color : "#e2e8f0",
+                    borderWidth: isSelected ? "2px" : "1px",
+                    background: isSelected ? s.color + "20" : "white",
+                  }}>
+                  <span className="w-2.5 h-2.5 rounded-full shrink-0 flex items-center justify-center"
+                    style={{ background: isSelected ? s.color : "#e2e8f0" }}>
+                    {isSelected && <span className="text-white text-xs leading-none" style={{ fontSize: 8 }}>✓</span>}
+                  </span>
+                  <span className="text-xs text-slate-700 leading-tight">{s.label}</span>
+                </button>
+              )
+            })}
           </div>
+          {selectedServices.length > 0 && (
+            <div className="mt-2 flex flex-wrap gap-1.5">
+              {selectedServices.map(sv => {
+                const s = serviceTypes.find(x => x.value === sv)
+                return s ? (
+                  <span key={sv} className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-semibold text-white"
+                    style={{ background: s.color }}>
+                    {s.label}
+                    <button type="button" onClick={() => toggleService(sv)}
+                      className="ml-0.5 opacity-70 hover:opacity-100">×</button>
+                  </span>
+                ) : null
+              })}
+            </div>
+          )}
         </div>
 
         <div className="grid grid-cols-3 gap-4">
@@ -238,6 +296,11 @@ export default function JobDetailClient({ job, technicians }: { job: any, techni
               <option value="120">2 hours</option>
               <option value="180">3 hours</option>
               <option value="240">4 hours</option>
+              <option value="480">1 day</option>
+              <option value="960">2 days</option>
+              <option value="1440">3 days</option>
+              <option value="1920">4 days</option>
+              <option value="2400">5 days</option>
             </select>
           </div>
         </div>

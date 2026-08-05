@@ -71,7 +71,7 @@ export async function PATCH(request: NextRequest, { params }: { params: { id: st
     if (estimated_duration_min) updateData.estimated_duration_min = parseInt(estimated_duration_min)
     if (technician_notes) updateData.technician_notes = technician_notes
     if (service_type) updateData.service_type = service_type
-
+    if (body.service_types?.length > 0) updateData.service_types = body.service_types
     const { error } = await supabase
       .from("jobs")
       .update(updateData)
