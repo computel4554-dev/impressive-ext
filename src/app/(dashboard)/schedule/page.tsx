@@ -1,14 +1,31 @@
 ﻿import { createClient } from "@/lib/supabase/server"
-import { serviceLabels, serviceColorsBg } from "@/lib/service-config"
+import { serviceLabels, serviceColors, serviceEmojis } from "@/lib/service-config"
 
 const DAYS = ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"]
 const MONTHS = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"]
 const TZ = "America/Los_Angeles"
+const HOURS = Array.from({ length: 13 }, (_, i) => i + 7) // 7 AM to 7 PM
 
 function formatTime(isoString: string) {
   return new Date(isoString).toLocaleTimeString("en-US", {
     hour: "numeric", minute: "2-digit", timeZone: TZ
   })
+}
+
+function getLocalHour(isoString: string) {
+  return parseInt(new Date(isoString).toLocaleTimeString("en-US", {
+    hour: "numeric", hour12: false, timeZone: TZ
+  }))
+}
+
+function getLocalMinute(isoString: string) {
+  return new Date(isoString).getMinutes()
+}
+
+function isSameDay(isoString: string, date: Date) {
+  const d = new Date(isoString)
+  return d.toLocaleDateString("en-US", { timeZone: TZ }) ===
+         date.toLocaleDateString("en-US", { timeZone: TZ })
 }
 
 export default async function SchedulePage({
@@ -29,9 +46,10 @@ export default async function SchedulePage({
 
   const { data: jobs } = await supabase
     .from("jobs")
-    .select("id,job_number,status,service_type,scheduled_at,customers(name),technicians(users(full_name))")
+    .select("id,job_number,status,service_type,scheduled_at,estimated_duration_min,customers(name),technicians(users(full_name))")
     .gte("scheduled_at", startOfWeek.toISOString())
     .lte("scheduled_at", endOfWeek.toISOString())
+    .neq("status", "cancelled")
     .order("scheduled_at")
 
   const list = jobs || []
@@ -42,20 +60,9 @@ export default async function SchedulePage({
     return d
   })
 
-  function jobsForDay(date: Date) {
-    return list.filter((j: any) => {
-      if (!j.scheduled_at) return false
-      const jd = new Date(j.scheduled_at)
-      const jDate = jd.toLocaleDateString("en-US", { timeZone: TZ })
-      const dDate = date.toLocaleDateString("en-US", { timeZone: TZ })
-      return jDate === dDate
-    })
-  }
-
   const isToday = (date: Date) => {
-    const t = new Date()
     return date.toLocaleDateString("en-US", { timeZone: TZ }) ===
-           t.toLocaleDateString("en-US", { timeZone: TZ })
+           new Date().toLocaleDateString("en-US", { timeZone: TZ })
   }
 
   const prevWeek = weekOffset - 1
@@ -66,9 +73,14 @@ export default async function SchedulePage({
     ? `${MONTHS[startOfWeek.getMonth()]} ${startOfWeek.getDate()} – ${endOfWeek.getDate()}, ${endOfWeek.getFullYear()}`
     : `${MONTHS[startOfWeek.getMonth()]} ${startOfWeek.getDate()} – ${MONTHS[endOfWeek.getMonth()]} ${endOfWeek.getDate()}, ${endOfWeek.getFullYear()}`
 
+  const nowHour = parseInt(new Date().toLocaleTimeString("en-US", { hour: "numeric", hour12: false, timeZone: TZ }))
+  const nowMinute = new Date().getMinutes()
+  const nowTop = ((nowHour - 7) * 64) + (nowMinute / 60 * 64)
+
   return (
-    <div className="p-6 space-y-5">
-      <div className="flex items-center gap-3 flex-wrap">
+    <div className="flex flex-col h-screen overflow-hidden">
+      {/* Toolbar */}
+      <div className="flex items-center gap-3 px-4 py-3 border-b border-slate-200 bg-white shrink-0 flex-wrap">
         <a href="/jobs/new"
           className="px-4 py-2 rounded-lg text-sm font-semibold text-white shrink-0"
           style={{ background: "#1A56E8" }}>
@@ -80,93 +92,103 @@ export default async function SchedulePage({
         </a>
         <div className="flex items-center gap-1">
           <a href={`?week=${prevWeek}`}
-            className="w-8 h-8 rounded-full flex items-center justify-center text-slate-500 hover:bg-slate-100 transition-colors text-lg font-bold">
-            ‹
-          </a>
+            className="w-8 h-8 rounded-full flex items-center justify-center text-slate-500 hover:bg-slate-100 text-xl font-bold">‹</a>
           <a href={`?week=${nextWeek}`}
-            className="w-8 h-8 rounded-full flex items-center justify-center text-slate-500 hover:bg-slate-100 transition-colors text-lg font-bold">
-            ›
-          </a>
+            className="w-8 h-8 rounded-full flex items-center justify-center text-slate-500 hover:bg-slate-100 text-xl font-bold">›</a>
         </div>
-        <h2 className="text-lg font-semibold text-slate-800">{rangeLabel}</h2>
-        <div className="ml-auto">
-          {list.length > 0 && (
-            <span className="text-sm text-slate-500">{list.length} job{list.length !== 1 ? "s" : ""} this week</span>
-          )}
-        </div>
+        <h2 className="text-base font-semibold text-slate-800">{rangeLabel}</h2>
+        <div className="ml-auto text-sm text-slate-400">{list.length} job{list.length !== 1 ? "s" : ""}</div>
       </div>
 
-      <div className="grid grid-cols-7 gap-2">
-        {days.map((day, i) => {
-          const dayJobs = jobsForDay(day)
-          const today = isToday(day)
-          return (
-            <div key={i} className={`rounded-xl border shadow-sm overflow-hidden ${today ? "border-blue-400 ring-2 ring-blue-200" : "border-slate-200"}`}>
-              <div className={`px-2 py-2 text-center ${today ? "bg-blue-600" : "bg-slate-50 border-b border-slate-200"}`}>
-                <p className={`text-xs font-semibold uppercase tracking-wide ${today ? "text-blue-200" : "text-slate-400"}`}>
-                  {DAYS[day.getDay()]}
-                </p>
-                <p className={`text-xl font-bold leading-tight ${today ? "text-white" : "text-slate-700"}`}>
-                  {day.getDate()}
-                </p>
-                {dayJobs.length > 0 && (
-                  <p className={`text-xs mt-0.5 ${today ? "text-blue-200" : "text-slate-400"}`}>
-                    {dayJobs.length} job{dayJobs.length !== 1 ? "s" : ""}
-                  </p>
-                )}
-              </div>
-              <div className="p-1.5 bg-white min-h-28 space-y-1">
-                {dayJobs.length === 0 ? (
-                  <p className="text-xs text-slate-200 text-center pt-4">–</p>
-                ) : dayJobs.map((job: any) => {
-                  const colorCls = serviceColorsBg[job.service_type] || "bg-slate-100 border-slate-300 text-slate-700"
-                  const time = job.scheduled_at ? formatTime(job.scheduled_at) : ""
-                  return (
-                    <a key={job.id} href={`/jobs/${job.id}`}
-                      className={`block rounded-md border-l-2 px-2 py-1 text-xs cursor-pointer hover:opacity-80 transition-opacity ${colorCls}`}>
-                      <p className="font-bold truncate">{(job.customers as any)?.name || "Unknown"}</p>
-                      <p className="opacity-70 truncate">{time} · {serviceLabels[job.service_type] || job.service_type}</p>
-                    </a>
-                  )
-                })}
-              </div>
+      {/* Calendar grid */}
+      <div className="flex flex-1 overflow-hidden">
+        {/* Time column */}
+        <div className="w-16 shrink-0 border-r border-slate-200 bg-white overflow-hidden">
+          <div className="h-12 border-b border-slate-200"></div>
+          {HOURS.map(h => (
+            <div key={h} className="h-16 border-b border-slate-100 flex items-start justify-end pr-2 pt-1">
+              <span className="text-xs text-slate-400">
+                {h === 12 ? "12 PM" : h > 12 ? `${h-12} PM` : `${h} AM`}
+              </span>
             </div>
-          )
-        })}
-      </div>
+          ))}
+        </div>
 
-      {list.length > 0 && (
-        <div className="bg-white rounded-xl border border-slate-200 shadow-sm">
-          <div className="px-5 py-4 border-b border-slate-100">
-            <h3 className="font-semibold text-slate-800">Jobs this week</h3>
-          </div>
-          <div className="divide-y divide-slate-50">
-            {list.map((job: any) => (
-              <a key={job.id} href={`/jobs/${job.id}`}
-                className="flex items-center gap-4 px-5 py-3 hover:bg-slate-50 transition-colors">
-                <div className="w-20 shrink-0">
-                  <p className="text-xs font-bold text-slate-700">
-                    {job.scheduled_at ? new Date(job.scheduled_at).toLocaleDateString("en-US",{ weekday:"short", timeZone: TZ }) : "—"}
-                  </p>
-                  <p className="text-xs text-slate-400">
-                    {job.scheduled_at ? formatTime(job.scheduled_at) : ""}
-                  </p>
+        {/* Days columns */}
+        <div className="flex-1 overflow-auto">
+          <div className="flex min-w-0">
+            {days.map((day, i) => {
+              const today = isToday(day)
+              const dayJobs = list.filter(j => j.scheduled_at && isSameDay(j.scheduled_at, day))
+
+              return (
+                <div key={i} className="flex-1 min-w-0 border-r border-slate-200 last:border-0">
+                  {/* Day header */}
+                  <div className={`h-12 border-b border-slate-200 flex flex-col items-center justify-center sticky top-0 z-10 ${today ? "bg-blue-50" : "bg-white"}`}>
+                    <p className={`text-xs font-semibold uppercase tracking-wide ${today ? "text-blue-600" : "text-slate-400"}`}>
+                      {DAYS[day.getDay()]}
+                    </p>
+                    <div className={`w-8 h-8 rounded-full flex items-center justify-center text-sm font-bold ${today ? "bg-blue-600 text-white" : "text-slate-700"}`}>
+                      {day.getDate()}
+                    </div>
+                  </div>
+
+                  {/* Hour rows */}
+                  <div className="relative">
+                    {HOURS.map(h => (
+                      <div key={h} className="h-16 border-b border-slate-100"></div>
+                    ))}
+
+                    {/* Current time line */}
+                    {today && isCurrentWeek && nowHour >= 7 && nowHour <= 19 && (
+                      <div className="absolute left-0 right-0 z-20 flex items-center" style={{ top: nowTop }}>
+                        <div className="w-2.5 h-2.5 rounded-full bg-red-500 -ml-1.5 shrink-0"></div>
+                        <div className="flex-1 h-0.5 bg-red-500"></div>
+                      </div>
+                    )}
+
+                    {/* Job events */}
+                    {dayJobs.map((job: any) => {
+                      const hour = getLocalHour(job.scheduled_at)
+                      const minute = getLocalMinute(job.scheduled_at)
+                      const duration = job.estimated_duration_min || 60
+                      const top = ((hour - 7) * 64) + (minute / 60 * 64)
+                      const height = Math.max(duration / 60 * 64, 28)
+                      const color = serviceColors[job.service_type] || "#6B7280"
+                      const emoji = serviceEmojis[job.service_type] || "📋"
+
+                      return (
+                        <a key={job.id} href={`/jobs/${job.id}`}
+                          className="absolute left-1 right-1 rounded-lg px-2 py-1 text-white overflow-hidden hover:opacity-90 transition-opacity cursor-pointer z-10"
+                          style={{
+                            top,
+                            height,
+                            background: color,
+                            boxShadow: `0 1px 4px ${color}60`,
+                          }}>
+                          <p className="text-xs font-bold leading-tight truncate">
+                            {emoji} {(job.customers as any)?.name || "Unknown"}
+                          </p>
+                          {height > 40 && (
+                            <p className="text-xs opacity-80 truncate">
+                              {formatTime(job.scheduled_at)} · {serviceLabels[job.service_type] || job.service_type}
+                            </p>
+                          )}
+                          {height > 56 && (job.technicians as any)?.users?.full_name && (
+                            <p className="text-xs opacity-70 truncate">
+                              {(job.technicians as any).users.full_name}
+                            </p>
+                          )}
+                        </a>
+                      )
+                    })}
+                  </div>
                 </div>
-                <div className="flex-1 min-w-0">
-                  <p className="text-sm font-semibold text-slate-800">{(job.customers as any)?.name || "Unknown"}</p>
-                  <p className="text-xs text-slate-400">{serviceLabels[job.service_type] || job.service_type} · {job.job_number}</p>
-                </div>
-                <p className="text-xs text-slate-400 shrink-0">
-                  {(job.technicians as any)?.users?.full_name || "Unassigned"}
-                </p>
-                <span className={`px-2.5 py-1 rounded-full text-xs font-semibold border shrink-0 ${serviceColorsBg[job.service_type] || "bg-slate-100 text-slate-500"}`}>
-                  {job.status?.replace(/_/g," ")}
-                </span>
-              </a>
-            ))}
+              )
+            })}
           </div>
         </div>
-      )}
+      </div>
     </div>
   )
 }

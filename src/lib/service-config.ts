@@ -14,6 +14,40 @@
   wasp_removal:        "Wasp Removal",
   bedbug_treatment:    "Bedbug Treatment",
   bedbug_inspection:   "Bedbug Inspection",
+  mosquito_control:    "Mosquito Control",
+  ant_elimination:     "Ant Elimination",
+  fumigation:          "Fumigation",
+  crew_work:           "Crew Work",
+  local_treatment:     "Local Treatment",
+  sign_off_wood:       "Sign off on Wood Repairs",
+  fume_bags_drop_off:  "Fume Bags Drop Off",
+  alonso_personal_day: "Alonso Personal Day",
+}
+
+export const serviceEmojis: Record<string,string> = {
+  pest_control:        "🪲",
+  termite_inspection:  "🏠",
+  wood_repair:         "🔨",
+  respray:             "💨",
+  roaches:             "🪳",
+  bees:                "🐝",
+  complaint:           "⚠️",
+  property_management: "🏢",
+  rodents:             "🐭",
+  flea_treatment:      "🦟",
+  rodent_inspection:   "🔍",
+  rodent_exclusion:    "🚫",
+  wasp_removal:        "🐛",
+  bedbug_treatment:    "🛏️",
+  bedbug_inspection:   "🔎",
+  mosquito_control:    "🦟",
+  ant_elimination:     "🐜",
+  fumigation:          "☁️",
+  crew_work:           "👷",
+  local_treatment:     "💉",
+  sign_off_wood:       "✅",
+  fume_bags_drop_off:  "🛍️",
+  alonso_personal_day: "📅",
 }
 
 export const serviceColors: Record<string,string> = {
@@ -32,6 +66,14 @@ export const serviceColors: Record<string,string> = {
   wasp_removal:        "#F59E0B",
   bedbug_treatment:    "#1D4ED8",
   bedbug_inspection:   "#7E22CE",
+  mosquito_control:    "#0D9488",
+  ant_elimination:     "#B91C1C",
+  fumigation:          "#475569",
+  crew_work:           "#1E3A5F",
+  local_treatment:     "#166534",
+  sign_off_wood:       "#C2410C",
+  fume_bags_drop_off:  "#854D0E",
+  alonso_personal_day: "#0C4A6E",
 }
 
 export const serviceColorsBg: Record<string,string> = {
@@ -50,4 +92,12 @@ export const serviceColorsBg: Record<string,string> = {
   wasp_removal:        "bg-orange-100 border-orange-300 text-orange-700",
   bedbug_treatment:    "bg-blue-100 border-blue-600 text-blue-900",
   bedbug_inspection:   "bg-purple-100 border-purple-600 text-purple-900",
+  mosquito_control:    "bg-teal-100 border-teal-400 text-teal-800",
+  ant_elimination:     "bg-red-100 border-red-600 text-red-900",
+  fumigation:          "bg-slate-100 border-slate-500 text-slate-800",
+  crew_work:           "bg-blue-100 border-blue-800 text-blue-900",
+  local_treatment:     "bg-green-100 border-green-700 text-green-900",
+  sign_off_wood:       "bg-orange-100 border-orange-500 text-orange-900",
+  fume_bags_drop_off:  "bg-amber-100 border-amber-700 text-amber-900",
+  alonso_personal_day: "bg-sky-100 border-sky-600 text-sky-900",
 }
