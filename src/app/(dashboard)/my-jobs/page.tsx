@@ -2,7 +2,11 @@
 import { redirect } from "next/navigation"
 import MyJobsClient from "./MyJobsClient"
 
-export default async function MyJobsPage() {
+export default async function MyJobsPage({
+  searchParams,
+}: {
+  searchParams: { q?: string }
+}) {
   const supabase = await createClient()
 
   const { data: { user } } = await supabase.auth.getUser()
@@ -24,7 +28,6 @@ export default async function MyJobsPage() {
 
   if (!tech) redirect("/dashboard")
 
-  // Show jobs from 3 days ago to 14 days ahead
   const from = new Date()
   from.setDate(from.getDate() - 3)
   from.setHours(0,0,0,0)
@@ -39,9 +42,39 @@ export default async function MyJobsPage() {
     .eq("technician_id", tech.id)
     .gte("scheduled_at", from.toISOString())
     .lte("scheduled_at", to.toISOString())
+    .neq("status", "cancelled")
     .order("scheduled_at")
 
-  const allJobs = jobs || []
+  // Search customers this technician has worked with
+  const q = searchParams.q || ""
+  let customerResults: any[] = []
 
-  return <MyJobsClient jobs={allJobs} technicianId={tech.id} userName={profile.full_name} />
+  if (q.length >= 2) {
+    const { data: myJobs } = await supabase
+      .from("jobs")
+      .select("customer_id")
+      .eq("technician_id", tech.id)
+
+    const customerIds = [...new Set((myJobs || []).map((j: any) => j.customer_id))]
+
+    if (customerIds.length > 0) {
+      const { data: customers } = await supabase
+        .from("customers")
+        .select("id,name,phone_primary,email,customer_properties(address,city)")
+        .in("id", customerIds)
+        .or(`name.ilike.%${q}%,phone_primary.ilike.%${q}%`)
+        .limit(8)
+      customerResults = customers || []
+    }
+  }
+
+  return (
+    <MyJobsClient
+      jobs={jobs || []}
+      technicianId={tech.id}
+      userName={profile.full_name}
+      customerResults={customerResults}
+      searchQuery={q}
+    />
+  )
 }

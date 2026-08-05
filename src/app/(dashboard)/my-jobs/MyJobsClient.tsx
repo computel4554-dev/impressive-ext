@@ -1,7 +1,8 @@
 "use client"
 import { useState, useCallback } from "react"
-import { MapPin, Phone, CheckCircle2, ChevronDown, ChevronUp } from "lucide-react"
+import { MapPin, Phone, CheckCircle2, ChevronDown, ChevronUp, Search } from "lucide-react"
 import { PhotoUpload } from "./PhotoUpload"
+import Link from "next/link"
 
 const statusColor: Record<string,string> = {
   scheduled:   "bg-blue-100 text-blue-700",
@@ -15,7 +16,9 @@ const serviceLabels: Record<string,string> = {
   pest_control: "Pest Control", termite_inspection: "Termite Inspection",
   wood_repair: "Wood Repair", respray: "Respray", roaches: "Roaches",
   bees: "Bees", complaint: "Complaint", property_management: "Property Management",
-  rodents: "Rodents",
+  rodents: "Rodents", flea_treatment: "Flea Treatment", rodent_inspection: "Rodent Inspection",
+  rodent_exclusion: "Rodent Exclusion", wasp_removal: "Wasp Removal",
+  bedbug_treatment: "Bedbug Treatment", bedbug_inspection: "Bedbug Inspection",
 }
 
 interface JobCardProps {
@@ -41,10 +44,10 @@ function JobCard({
 
   const scheduledDate = job.scheduled_at ? new Date(job.scheduled_at) : null
   const time = scheduledDate
-    ? scheduledDate.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })
+    ? scheduledDate.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", timeZone: "America/Los_Angeles" })
     : "—"
   const dateLabel = scheduledDate
-    ? scheduledDate.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" })
+    ? scheduledDate.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", timeZone: "America/Los_Angeles" })
     : ""
 
   return (
@@ -81,7 +84,7 @@ function JobCard({
             <MapPin className="h-3.5 w-3.5 text-slate-400 shrink-0" />
             <p className="text-sm text-slate-600 truncate">{property.address}, {property.city}</p>
             {!isCompleted && (
-              <a href={`https://maps.google.com/?q=${encodeURIComponent((property.address || "") + " " + (property.city || "") + " " + (property.state || ""))}`}
+              <a href={"https://maps.google.com/?q=" + encodeURIComponent((property.address || "") + " " + (property.city || "") + " " + (property.state || ""))}
                 target="_blank" rel="noopener noreferrer"
                 className="ml-auto text-xs font-semibold text-blue-600 shrink-0">
                 Navigate →
@@ -100,7 +103,7 @@ function JobCard({
       {expanded && !isCompleted && (
         <div className="border-t border-slate-100 p-4 space-y-4">
           {customer?.phone_primary && (
-            <a href={`tel:${customer.phone_primary}`}
+            <a href={"tel:" + customer.phone_primary}
               className="flex items-center gap-2 text-sm text-blue-600 font-medium">
               <Phone className="h-4 w-4" />
               Call {customer.phone_primary}
@@ -115,16 +118,12 @@ function JobCard({
           )}
 
           <div>
-            <label className="block text-xs font-semibold text-slate-500 uppercase tracking-wide mb-1.5">
-              Photos
-            </label>
+            <label className="block text-xs font-semibold text-slate-500 uppercase tracking-wide mb-1.5">Photos</label>
             <PhotoUpload jobId={job.id} />
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-slate-500 uppercase tracking-wide mb-1.5">
-              Your Notes
-            </label>
+            <label className="block text-xs font-semibold text-slate-500 uppercase tracking-wide mb-1.5">Your Notes</label>
             <textarea
               value={note}
               onChange={e => onNoteChange(e.target.value)}
@@ -155,8 +154,8 @@ function JobCard({
   )
 }
 
-export default function MyJobsClient({ jobs, technicianId, userName }: {
-  jobs: any[], technicianId: string, userName: string
+export default function MyJobsClient({ jobs, technicianId, userName, customerResults, searchQuery }: {
+  jobs: any[], technicianId: string, userName: string, customerResults: any[], searchQuery: string
 }) {
   const [expandedJob, setExpandedJob] = useState<string | null>(null)
   const [updating, setUpdating] = useState<string | null>(null)
@@ -165,13 +164,13 @@ export default function MyJobsClient({ jobs, technicianId, userName }: {
   const [jobStatuses, setJobStatuses] = useState<Record<string,string>>({})
 
   const today = new Date().toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" })
-
   const getStatus = (job: any) => jobStatuses[job.id] || job.status
 
   const todayJobs = jobs.filter(j => {
     const d = new Date(j.scheduled_at)
     const t = new Date()
-    return d.getDate() === t.getDate() && d.getMonth() === t.getMonth()
+    return d.toLocaleDateString("en-US", { timeZone: "America/Los_Angeles" }) ===
+           t.toLocaleDateString("en-US", { timeZone: "America/Los_Angeles" })
   })
 
   const upcomingJobs = jobs.filter(j => {
@@ -199,7 +198,7 @@ export default function MyJobsClient({ jobs, technicianId, userName }: {
     try {
       const body: any = { status }
       if (notes[jobId]) body.technician_notes = notes[jobId]
-      const res = await fetch(`/api/jobs/${jobId}`, {
+      const res = await fetch("/api/jobs/" + jobId, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(body),
@@ -242,6 +241,56 @@ export default function MyJobsClient({ jobs, technicianId, userName }: {
         <p className="text-sm text-slate-500 mt-0.5">{today}</p>
       </div>
 
+      {/* Customer search */}
+      <form method="GET" action="/my-jobs">
+        <div className="relative">
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
+          <input
+            type="text"
+            name="q"
+            defaultValue={searchQuery}
+            placeholder="Search your customers..."
+            className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white shadow-sm"
+          />
+          {searchQuery && (
+            <a href="/my-jobs" className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs font-semibold">
+              Clear
+            </a>
+          )}
+        </div>
+      </form>
+
+      {/* Customer search results */}
+      {searchQuery && customerResults.length > 0 && (
+        <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+          <p className="px-4 py-2 text-xs font-bold text-slate-400 uppercase tracking-wide border-b border-slate-100">
+            Your Customers
+          </p>
+          {customerResults.map((c: any) => (
+            <Link key={c.id} href={"/customers/" + c.id}
+              className="flex items-center gap-3 px-4 py-3 hover:bg-slate-50 border-b border-slate-50 last:border-0 transition-colors">
+              <div className="w-9 h-9 rounded-full bg-blue-100 flex items-center justify-center text-blue-700 font-bold text-sm shrink-0">
+                {c.name?.charAt(0).toUpperCase()}
+              </div>
+              <div className="flex-1 min-w-0">
+                <p className="font-semibold text-slate-800 text-sm">{c.name}</p>
+                <p className="text-xs text-slate-400 truncate">
+                  {c.phone_primary}
+                  {c.customer_properties?.[0]?.address && " · " + c.customer_properties[0].address}
+                </p>
+              </div>
+              <span className="text-xs text-blue-600 font-semibold shrink-0">View →</span>
+            </Link>
+          ))}
+        </div>
+      )}
+
+      {searchQuery && customerResults.length === 0 && (
+        <div className="bg-white rounded-xl border border-slate-200 shadow-sm p-4 text-center text-slate-400 text-sm">
+          No customers found for "{searchQuery}"
+        </div>
+      )}
+
       {activeToday.length > 0 && (
         <div className="space-y-3">
           <h2 className="text-xs font-bold text-slate-400 uppercase tracking-wide">
@@ -254,7 +303,7 @@ export default function MyJobsClient({ jobs, technicianId, userName }: {
       {completedToday.length > 0 && (
         <div className="space-y-3">
           <h2 className="text-xs font-bold text-green-500 uppercase tracking-wide">
-            ✓ Completed today — {completedToday.length}
+            Completed today — {completedToday.length}
           </h2>
           {renderJobs(completedToday)}
         </div>
@@ -274,7 +323,7 @@ export default function MyJobsClient({ jobs, technicianId, userName }: {
         </div>
       )}
 
-      {jobs.length === 0 && (
+      {jobs.length === 0 && !searchQuery && (
         <div className="text-center py-16 text-slate-400">
           <CheckCircle2 className="h-12 w-12 mx-auto mb-3 opacity-20" />
           <p className="font-medium">No jobs assigned</p>
