@@ -46,7 +46,7 @@ export default function NewJobClient({ technicians }: { technicians: any[] }) {
       return
     }
     const timer = setTimeout(async () => {
-      const res = await fetch(`/api/customers/search?q=${encodeURIComponent(form.customer_name)}`)
+      const res = await fetch("/api/customers/search?q=" + encodeURIComponent(form.customer_name))
       const data = await res.json()
       setSuggestions(data.customers || [])
       setShowSuggestions(true)
@@ -59,7 +59,7 @@ export default function NewJobClient({ technicians }: { technicians: any[] }) {
     set("customer_name", customer.name)
     if (customer.phone_primary) set("phone", customer.phone_primary)
     if (customer.email) set("email", customer.email)
-    if (customer.properties?.[0]) {
+    if (customer.properties && customer.properties[0]) {
       const p = customer.properties[0]
       if (p.address) set("address", p.address)
       if (p.city) set("city", p.city)
@@ -76,13 +76,10 @@ export default function NewJobClient({ technicians }: { technicians: any[] }) {
     try {
       let scheduled_at: string | null = null
       if (form.scheduled_date && form.scheduled_time) {
-  // Force Pacific timezone offset to avoid UTC conversion issues
-  const dateStr = `${form.scheduled_date}T${form.scheduled_time}:00`
-  const localDate = new Date(dateStr)
-  // Get timezone offset in milliseconds
-  const tzOffset = localDate.getTimezoneOffset() * 60000
-  scheduled_at = new Date(localDate.getTime() - tzOffset).toISOString()
-}
+        const dateStr = form.scheduled_date + "T" + form.scheduled_time + ":00"
+        const localDate = new Date(dateStr)
+        const tzOffset = localDate.getTimezoneOffset() * 60000
+        scheduled_at = new Date(localDate.getTime() - tzOffset).toISOString()
       }
       const res = await fetch("/api/jobs", {
         method: "POST",
@@ -128,7 +125,7 @@ export default function NewJobClient({ technicians }: { technicians: any[] }) {
                       onClick={() => selectCustomer(c)}
                       className="w-full text-left px-4 py-3 hover:bg-blue-50 transition-colors border-b border-slate-50 last:border-0">
                       <p className="font-semibold text-slate-800 text-sm">{c.name}</p>
-                      <p className="text-xs text-slate-400">{c.phone_primary} · {c.properties?.[0]?.address}</p>
+                      <p className="text-xs text-slate-400">{c.phone_primary}</p>
                     </button>
                   ))}
                   <button type="button"
@@ -140,7 +137,7 @@ export default function NewJobClient({ technicians }: { technicians: any[] }) {
               )}
             </div>
             {selectedCustomerId && (
-              <p className="text-xs text-green-600 mt-1 font-semibold">✓ Existing customer selected</p>
+              <p className="text-xs text-green-600 mt-1 font-semibold">Existing customer selected</p>
             )}
           </div>
 
@@ -214,7 +211,7 @@ export default function NewJobClient({ technicians }: { technicians: any[] }) {
             <div>
               <label className={labelClass}>Assign Technician</label>
               <select value={form.technician_id} onChange={e => set("technician_id", e.target.value)} className={inputClass}>
-                <option value="">— Unassigned —</option>
+                <option value="">Unassigned</option>
                 {technicians.map((t: any) => (
                   <option key={t.id} value={t.id}>{t.users?.full_name}</option>
                 ))}
