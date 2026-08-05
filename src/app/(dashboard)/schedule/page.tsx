@@ -4,7 +4,10 @@ import { serviceLabels, serviceColors, serviceEmojis } from "@/lib/service-confi
 const DAYS = ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"]
 const MONTHS = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"]
 const TZ = "America/Los_Angeles"
-const HOURS = Array.from({ length: 13 }, (_, i) => i + 7) // 7 AM to 7 PM
+const START_HOUR = 6  // Start at 6 AM
+const END_HOUR = 20   // End at 8 PM
+const HOURS = Array.from({ length: END_HOUR - START_HOUR }, (_, i) => i + START_HOUR)
+const CELL_HEIGHT = 64
 
 function formatTime(isoString: string) {
   return new Date(isoString).toLocaleTimeString("en-US", {
@@ -23,9 +26,49 @@ function getLocalMinute(isoString: string) {
 }
 
 function isSameDay(isoString: string, date: Date) {
-  const d = new Date(isoString)
-  return d.toLocaleDateString("en-US", { timeZone: TZ }) ===
+  return new Date(isoString).toLocaleDateString("en-US", { timeZone: TZ }) ===
          date.toLocaleDateString("en-US", { timeZone: TZ })
+}
+
+// Calculate overlapping columns for events
+function layoutEvents(events: any[]) {
+  const sorted = [...events].sort((a, b) =>
+    new Date(a.scheduled_at).getTime() - new Date(b.scheduled_at).getTime()
+  )
+
+  const columns: any[][] = []
+
+  for (const event of sorted) {
+    const hour = getLocalHour(event.scheduled_at)
+    const minute = getLocalMinute(event.scheduled_at)
+    const duration = event.estimated_duration_min || 60
+    const startMin = hour * 60 + minute
+    const endMin = startMin + duration
+
+    let placed = false
+    for (let col = 0; col < columns.length; col++) {
+      const lastEvent = columns[col][columns[col].length - 1]
+      const lastHour = getLocalHour(lastEvent.scheduled_at)
+      const lastMinute = getLocalMinute(lastEvent.scheduled_at)
+      const lastDuration = lastEvent.estimated_duration_min || 60
+      const lastEndMin = lastHour * 60 + lastMinute + lastDuration
+
+      if (startMin >= lastEndMin) {
+        columns[col].push(event)
+        event._col = col
+        placed = true
+        break
+      }
+    }
+
+    if (!placed) {
+      event._col = columns.length
+      columns.push([event])
+    }
+  }
+
+  const totalCols = columns.length || 1
+  return sorted.map(e => ({ ...e, _totalCols: totalCols }))
 }
 
 export default async function SchedulePage({
@@ -60,10 +103,9 @@ export default async function SchedulePage({
     return d
   })
 
-  const isToday = (date: Date) => {
-    return date.toLocaleDateString("en-US", { timeZone: TZ }) ===
-           new Date().toLocaleDateString("en-US", { timeZone: TZ })
-  }
+  const isToday = (date: Date) =>
+    date.toLocaleDateString("en-US", { timeZone: TZ }) ===
+    new Date().toLocaleDateString("en-US", { timeZone: TZ })
 
   const prevWeek = weekOffset - 1
   const nextWeek = weekOffset + 1
@@ -75,10 +117,10 @@ export default async function SchedulePage({
 
   const nowHour = parseInt(new Date().toLocaleTimeString("en-US", { hour: "numeric", hour12: false, timeZone: TZ }))
   const nowMinute = new Date().getMinutes()
-  const nowTop = ((nowHour - 7) * 64) + (nowMinute / 60 * 64)
+  const nowTop = ((nowHour - START_HOUR) * CELL_HEIGHT) + (nowMinute / 60 * CELL_HEIGHT)
 
   return (
-    <div className="flex flex-col h-screen overflow-hidden">
+    <div className="flex flex-col h-screen overflow-hidden bg-white">
       {/* Toolbar */}
       <div className="flex items-center gap-3 px-4 py-3 border-b border-slate-200 bg-white shrink-0 flex-wrap">
         <a href="/jobs/new"
@@ -106,7 +148,7 @@ export default async function SchedulePage({
         <div className="w-16 shrink-0 border-r border-slate-200 bg-white overflow-hidden">
           <div className="h-12 border-b border-slate-200"></div>
           {HOURS.map(h => (
-            <div key={h} className="h-16 border-b border-slate-100 flex items-start justify-end pr-2 pt-1">
+            <div key={h} className="border-b border-slate-100 flex items-start justify-end pr-2 pt-1" style={{ height: CELL_HEIGHT }}>
               <span className="text-xs text-slate-400">
                 {h === 12 ? "12 PM" : h > 12 ? `${h-12} PM` : `${h} AM`}
               </span>
@@ -116,10 +158,12 @@ export default async function SchedulePage({
 
         {/* Days columns */}
         <div className="flex-1 overflow-auto">
-          <div className="flex min-w-0">
+          <div className="flex min-w-0" style={{ minWidth: 700 }}>
             {days.map((day, i) => {
               const today = isToday(day)
-              const dayJobs = list.filter(j => j.scheduled_at && isSameDay(j.scheduled_at, day))
+              const dayJobs = layoutEvents(
+                list.filter(j => j.scheduled_at && isSameDay(j.scheduled_at, day))
+              )
 
               return (
                 <div key={i} className="flex-1 min-w-0 border-r border-slate-200 last:border-0">
@@ -128,7 +172,7 @@ export default async function SchedulePage({
                     <p className={`text-xs font-semibold uppercase tracking-wide ${today ? "text-blue-600" : "text-slate-400"}`}>
                       {DAYS[day.getDay()]}
                     </p>
-                    <div className={`w-8 h-8 rounded-full flex items-center justify-center text-sm font-bold ${today ? "bg-blue-600 text-white" : "text-slate-700"}`}>
+                    <div className={`w-7 h-7 rounded-full flex items-center justify-center text-sm font-bold ${today ? "bg-blue-600 text-white" : "text-slate-700"}`}>
                       {day.getDate()}
                     </div>
                   </div>
@@ -136,12 +180,12 @@ export default async function SchedulePage({
                   {/* Hour rows */}
                   <div className="relative">
                     {HOURS.map(h => (
-                      <div key={h} className="h-16 border-b border-slate-100"></div>
+                      <div key={h} className="border-b border-slate-100" style={{ height: CELL_HEIGHT }}></div>
                     ))}
 
                     {/* Current time line */}
-                    {today && isCurrentWeek && nowHour >= 7 && nowHour <= 19 && (
-                      <div className="absolute left-0 right-0 z-20 flex items-center" style={{ top: nowTop }}>
+                    {today && isCurrentWeek && nowHour >= START_HOUR && nowHour <= END_HOUR && (
+                      <div className="absolute left-0 right-0 z-20 flex items-center pointer-events-none" style={{ top: nowTop }}>
                         <div className="w-2.5 h-2.5 rounded-full bg-red-500 -ml-1.5 shrink-0"></div>
                         <div className="flex-1 h-0.5 bg-red-500"></div>
                       </div>
@@ -152,30 +196,36 @@ export default async function SchedulePage({
                       const hour = getLocalHour(job.scheduled_at)
                       const minute = getLocalMinute(job.scheduled_at)
                       const duration = job.estimated_duration_min || 60
-                      const top = ((hour - 7) * 64) + (minute / 60 * 64)
-                      const height = Math.max(duration / 60 * 64, 28)
+                      const top = ((hour - START_HOUR) * CELL_HEIGHT) + (minute / 60 * CELL_HEIGHT)
+                      const height = Math.max(duration / 60 * CELL_HEIGHT, 24)
                       const color = serviceColors[job.service_type] || "#6B7280"
                       const emoji = serviceEmojis[job.service_type] || "📋"
+                      const totalCols = job._totalCols || 1
+                      const col = job._col || 0
+                      const widthPct = 100 / totalCols
+                      const leftPct = col * widthPct
 
                       return (
                         <a key={job.id} href={`/jobs/${job.id}`}
-                          className="absolute left-1 right-1 rounded-lg px-2 py-1 text-white overflow-hidden hover:opacity-90 transition-opacity cursor-pointer z-10"
+                          className="absolute rounded-lg px-2 py-1 text-white overflow-hidden hover:opacity-90 transition-opacity cursor-pointer z-10"
                           style={{
                             top,
                             height,
+                            left: `${leftPct + 1}%`,
+                            width: `${widthPct - 2}%`,
                             background: color,
-                            boxShadow: `0 1px 4px ${color}60`,
+                            boxShadow: `0 1px 3px ${color}50`,
                           }}>
                           <p className="text-xs font-bold leading-tight truncate">
                             {emoji} {(job.customers as any)?.name || "Unknown"}
                           </p>
-                          {height > 40 && (
-                            <p className="text-xs opacity-80 truncate">
+                          {height > 38 && (
+                            <p className="text-xs opacity-85 truncate">
                               {formatTime(job.scheduled_at)} · {serviceLabels[job.service_type] || job.service_type}
                             </p>
                           )}
-                          {height > 56 && (job.technicians as any)?.users?.full_name && (
-                            <p className="text-xs opacity-70 truncate">
+                          {height > 54 && (job.technicians as any)?.users?.full_name && (
+                            <p className="text-xs opacity-75 truncate">
                               {(job.technicians as any).users.full_name}
                             </p>
                           )}
