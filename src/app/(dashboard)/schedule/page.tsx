@@ -4,10 +4,10 @@ import { serviceLabels, serviceColors, serviceEmojis } from "@/lib/service-confi
 const DAYS = ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"]
 const MONTHS = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"]
 const TZ = "America/Los_Angeles"
-const START_HOUR = 6  // Start at 6 AM
-const END_HOUR = 20   // End at 8 PM
+const START_HOUR = 6
+const END_HOUR = 20
 const HOURS = Array.from({ length: END_HOUR - START_HOUR }, (_, i) => i + START_HOUR)
-const CELL_HEIGHT = 64
+const CELL_HEIGHT = 56
 
 function formatTime(isoString: string) {
   return new Date(isoString).toLocaleTimeString("en-US", {
@@ -28,47 +28,6 @@ function getLocalMinute(isoString: string) {
 function isSameDay(isoString: string, date: Date) {
   return new Date(isoString).toLocaleDateString("en-US", { timeZone: TZ }) ===
          date.toLocaleDateString("en-US", { timeZone: TZ })
-}
-
-// Calculate overlapping columns for events
-function layoutEvents(events: any[]) {
-  const sorted = [...events].sort((a, b) =>
-    new Date(a.scheduled_at).getTime() - new Date(b.scheduled_at).getTime()
-  )
-
-  const columns: any[][] = []
-
-  for (const event of sorted) {
-    const hour = getLocalHour(event.scheduled_at)
-    const minute = getLocalMinute(event.scheduled_at)
-    const duration = event.estimated_duration_min || 60
-    const startMin = hour * 60 + minute
-    const endMin = startMin + duration
-
-    let placed = false
-    for (let col = 0; col < columns.length; col++) {
-      const lastEvent = columns[col][columns[col].length - 1]
-      const lastHour = getLocalHour(lastEvent.scheduled_at)
-      const lastMinute = getLocalMinute(lastEvent.scheduled_at)
-      const lastDuration = lastEvent.estimated_duration_min || 60
-      const lastEndMin = lastHour * 60 + lastMinute + lastDuration
-
-      if (startMin >= lastEndMin) {
-        columns[col].push(event)
-        event._col = col
-        placed = true
-        break
-      }
-    }
-
-    if (!placed) {
-      event._col = columns.length
-      columns.push([event])
-    }
-  }
-
-  const totalCols = columns.length || 1
-  return sorted.map(e => ({ ...e, _totalCols: totalCols }))
 }
 
 export default async function SchedulePage({
@@ -145,7 +104,7 @@ export default async function SchedulePage({
       {/* Calendar grid */}
       <div className="flex flex-1 overflow-hidden">
         {/* Time column */}
-        <div className="w-16 shrink-0 border-r border-slate-200 bg-white overflow-hidden">
+        <div className="w-14 shrink-0 border-r border-slate-200 bg-white overflow-hidden">
           <div className="h-12 border-b border-slate-200"></div>
           {HOURS.map(h => (
             <div key={h} className="border-b border-slate-100 flex items-start justify-end pr-2 pt-1" style={{ height: CELL_HEIGHT }}>
@@ -158,12 +117,12 @@ export default async function SchedulePage({
 
         {/* Days columns */}
         <div className="flex-1 overflow-auto">
-          <div className="flex min-w-0" style={{ minWidth: 700 }}>
+          <div className="flex min-w-0" style={{ minWidth: 600 }}>
             {days.map((day, i) => {
               const today = isToday(day)
-              const dayJobs = layoutEvents(
-                list.filter(j => j.scheduled_at && isSameDay(j.scheduled_at, day))
-              )
+              const dayJobs = list
+                .filter(j => j.scheduled_at && isSameDay(j.scheduled_at, day))
+                .sort((a, b) => new Date(a.scheduled_at).getTime() - new Date(b.scheduled_at).getTime())
 
               return (
                 <div key={i} className="flex-1 min-w-0 border-r border-slate-200 last:border-0">
@@ -191,41 +150,34 @@ export default async function SchedulePage({
                       </div>
                     )}
 
-                    {/* Job events */}
+                    {/* Job events - full width, stacked */}
                     {dayJobs.map((job: any) => {
                       const hour = getLocalHour(job.scheduled_at)
                       const minute = getLocalMinute(job.scheduled_at)
                       const duration = job.estimated_duration_min || 60
                       const top = ((hour - START_HOUR) * CELL_HEIGHT) + (minute / 60 * CELL_HEIGHT)
-                      const height = Math.max(duration / 60 * CELL_HEIGHT, 24)
+                      const height = Math.max(duration / 60 * CELL_HEIGHT, 22)
                       const color = serviceColors[job.service_type] || "#6B7280"
                       const emoji = serviceEmojis[job.service_type] || "📋"
-                      const totalCols = job._totalCols || 1
-                      const col = job._col || 0
-                      const widthPct = 100 / totalCols
-                      const leftPct = col * widthPct
 
                       return (
                         <a key={job.id} href={`/jobs/${job.id}`}
-                          className="absolute rounded-lg px-2 py-1 text-white overflow-hidden hover:opacity-90 transition-opacity cursor-pointer z-10"
+                          className="absolute left-0.5 right-0.5 rounded-md px-1.5 py-0.5 text-white overflow-hidden hover:opacity-90 transition-opacity cursor-pointer z-10"
                           style={{
                             top,
                             height,
-                            left: `${leftPct + 1}%`,
-                            width: `${widthPct - 2}%`,
                             background: color,
-                            boxShadow: `0 1px 3px ${color}50`,
                           }}>
                           <p className="text-xs font-bold leading-tight truncate">
                             {emoji} {(job.customers as any)?.name || "Unknown"}
                           </p>
-                          {height > 38 && (
-                            <p className="text-xs opacity-85 truncate">
+                          {height > 32 && (
+                            <p className="text-xs opacity-85 truncate leading-tight">
                               {formatTime(job.scheduled_at)} · {serviceLabels[job.service_type] || job.service_type}
                             </p>
                           )}
-                          {height > 54 && (job.technicians as any)?.users?.full_name && (
-                            <p className="text-xs opacity-75 truncate">
+                          {height > 48 && (job.technicians as any)?.users?.full_name && (
+                            <p className="text-xs opacity-75 truncate leading-tight">
                               {(job.technicians as any).users.full_name}
                             </p>
                           )}
