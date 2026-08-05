@@ -9,16 +9,18 @@ export async function POST(request: NextRequest) {
     const body = await request.json()
     const {
       customer_name, phone, email, address, city, state, zip,
-      service_type, scheduled_date, scheduled_time, scheduled_at,
+      service_type, service_types, scheduled_at,
       duration, priority, office_notes, technician_id, existing_customer_id
     } = body
+
+    const finalServiceType = service_type || "pest_control"
+    const finalServiceTypes = service_types?.length > 0 ? service_types : [finalServiceType]
 
     // 1. Use existing customer or create new one
     let customerId: string
 
     if (existing_customer_id) {
       customerId = existing_customer_id
-      // Update email/phone if provided
       if (email || phone) {
         await supabase.from("customers").update({
           ...(email && { email }),
@@ -70,21 +72,15 @@ export async function POST(request: NextRequest) {
       if (prop) propertyId = prop.id
     }
 
-    // 3. Use pre-computed scheduled_at from browser or build from fields
-    let scheduledAt: string | null = scheduled_at || null
-    if (!scheduledAt && scheduled_date) {
-      const time = scheduled_time || "08:00"
-      scheduledAt = new Date(`${scheduled_date}T${time}`).toISOString()
-    }
-
-    // 4. Create job
+    // 3. Create job
     const { data: newJob, error: jobErr } = await supabase.from("jobs").insert({
       customer_id: customerId,
       property_id: propertyId,
-      service_type,
-      status: scheduledAt ? "scheduled" : "pending",
+      service_type: finalServiceType,
+      service_types: finalServiceTypes,
+      status: scheduled_at ? "scheduled" : "pending",
       priority,
-      scheduled_at: scheduledAt,
+      scheduled_at: scheduled_at || null,
       estimated_duration_min: parseInt(duration),
       office_notes: office_notes || null,
       technician_id: technician_id || null,
@@ -93,8 +89,8 @@ export async function POST(request: NextRequest) {
     if (jobErr || !newJob) return NextResponse.json(
       { error: "Could not create job: " + jobErr?.message }, { status: 500 })
 
-    // 5. SMS to technician
-    if (technician_id && scheduledAt) {
+    // 4. SMS to technician
+    if (technician_id && scheduled_at) {
       const { data: tech } = await supabase
         .from("technicians")
         .select("users(full_name, phone)")
@@ -102,28 +98,34 @@ export async function POST(request: NextRequest) {
         .single()
       const techUser = (tech?.users as any)
       if (techUser?.phone) {
-        const dateStr = new Date(scheduledAt).toLocaleDateString("en-US",
+        const dateStr = new Date(scheduled_at).toLocaleDateString("en-US",
           { weekday: "long", month: "long", day: "numeric", timeZone: "America/Los_Angeles" })
-        const timeStr = new Date(scheduledAt).toLocaleTimeString("en-US",
+        const timeStr = new Date(scheduled_at).toLocaleTimeString("en-US",
           { hour: "numeric", minute: "2-digit", timeZone: "America/Los_Angeles" })
+        const serviceLabel = finalServiceTypes
+          .map((s: string) => s.replace(/_/g, " ").replace(/\b\w/g, (l: string) => l.toUpperCase()))
+          .join(", ")
         await sendSMS(techUser.phone,
-          jobAssignedMessage(newJob.job_number, customer_name.trim(), dateStr, timeStr, address?.trim() || ""))
+          `Impressive Exterminating: You have been assigned job ${newJob.job_number} - ${customer_name.trim()} at ${address?.trim() || ""}. Services: ${serviceLabel}. Date: ${dateStr} at ${timeStr}.`)
       }
     }
 
-    // 6. Sync to Google Calendar
-    if (scheduledAt) {
+    // 5. Sync to Google Calendar
+    if (scheduled_at) {
       let techName: string | undefined
       if (technician_id) {
         const { data: tech } = await supabase
           .from("technicians").select("users(full_name)").eq("id", technician_id).single()
         techName = (tech?.users as any)?.full_name
       }
+      const serviceLabel = finalServiceTypes
+        .map((s: string) => s.replace(/_/g, " ").replace(/\b\w/g, (l: string) => l.toUpperCase()))
+        .join(" + ")
       const gcalEventId = await syncJobToCalendar({
         id: newJob.id,
         job_number: newJob.job_number,
-        service_type,
-        scheduled_at: scheduledAt,
+        service_type: finalServiceType,
+        scheduled_at,
         estimated_duration_min: parseInt(duration),
         office_notes,
         customer_name: customer_name.trim(),
