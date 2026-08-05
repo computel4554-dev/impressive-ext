@@ -76,7 +76,13 @@ export default function NewJobClient({ technicians }: { technicians: any[] }) {
     try {
       let scheduled_at: string | null = null
       if (form.scheduled_date && form.scheduled_time) {
-        scheduled_at = new Date(form.scheduled_date + "T" + form.scheduled_time + ":00").toISOString()
+  // Force Pacific timezone offset to avoid UTC conversion issues
+  const dateStr = `${form.scheduled_date}T${form.scheduled_time}:00`
+  const localDate = new Date(dateStr)
+  // Get timezone offset in milliseconds
+  const tzOffset = localDate.getTimezoneOffset() * 60000
+  scheduled_at = new Date(localDate.getTime() - tzOffset).toISOString()
+}
       }
       const res = await fetch("/api/jobs", {
         method: "POST",
