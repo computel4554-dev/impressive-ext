@@ -99,7 +99,6 @@ export default function JobDetailClient({ job, technicians }: { job: any, techni
   const customer = job.customers as any
   const property = job.customer_properties as any
   const display = formatDisplay(displayAt)
-  const primaryService = serviceTypes.find(s => s.value === selectedServices[0])
 
   async function handleSave() {
     setSaving(true)
@@ -107,9 +106,8 @@ export default function JobDetailClient({ job, technicians }: { job: any, techni
     try {
       let scheduledAt = job.scheduled_at
       if (schedDate && schedTime) {
-        const localDate = new Date(schedDate + "T" + schedTime + ":00")
-        const tzOffset = localDate.getTimezoneOffset() * 60000
-        scheduledAt = new Date(localDate.getTime() - tzOffset).toISOString()
+        // Browser handles timezone automatically — no manual offset needed
+        scheduledAt = new Date(schedDate + "T" + schedTime + ":00").toISOString()
       }
 
       const res = await fetch("/api/jobs/" + job.id, {
@@ -252,7 +250,7 @@ export default function JobDetailClient({ job, technicians }: { job: any, techni
                   }}>
                   <span className="w-2.5 h-2.5 rounded-full shrink-0 flex items-center justify-center"
                     style={{ background: isSelected ? s.color : "#e2e8f0" }}>
-                    {isSelected && <span className="text-white text-xs leading-none" style={{ fontSize: 8 }}>✓</span>}
+                    {isSelected && <span className="text-white leading-none" style={{ fontSize: 8 }}>✓</span>}
                   </span>
                   <span className="text-xs text-slate-700 leading-tight">{s.label}</span>
                 </button>
