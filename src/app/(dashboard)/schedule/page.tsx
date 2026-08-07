@@ -8,7 +8,7 @@ const START_HOUR = 6
 const END_HOUR = 20
 const HOURS = Array.from({ length: END_HOUR - START_HOUR }, (_, i) => i + START_HOUR)
 const CELL_HEIGHT = 56
-const ALL_DAY_THRESHOLD = 480 // 8+ hours = all day event
+const ALL_DAY_THRESHOLD = 480
 
 function formatTime(isoString: string) {
   return new Date(isoString).toLocaleTimeString("en-US", {
@@ -17,10 +17,9 @@ function formatTime(isoString: string) {
 }
 
 function getLocalHour(isoString: string) {
-  const h = new Date(isoString).toLocaleTimeString("en-US", {
+  return parseInt(new Date(isoString).toLocaleTimeString("en-US", {
     hour: "numeric", hour12: false, timeZone: TZ
-  })
-  return parseInt(h)
+  }))
 }
 
 function getLocalMinute(isoString: string) {
@@ -36,59 +35,65 @@ function getPacificDateStr(date: Date) {
 }
 
 function getPacificDayBounds(pacificDateStr: string, now: Date) {
-  // Get current UTC offset for Pacific time
   const utcH = now.getUTCHours()
   const ptH = parseInt(now.toLocaleTimeString("en-US", {
     timeZone: TZ, hour: "numeric", hour12: false
   }))
   const offsetH = (utcH - ptH + 24) % 24
-
-  const start = new Date(`${pacificDateStr}T00:00:00Z`)
+  const start = new Date(pacificDateStr + "T00:00:00Z")
   start.setUTCHours(offsetH, 0, 0, 0)
   const end = new Date(start.getTime() + 24 * 60 * 60 * 1000 - 1)
   return { start, end }
 }
 
+function formatDayLabel(pacificDateStr: string) {
+  const d = new Date(pacificDateStr + "T12:00:00Z")
+  return d.toLocaleDateString("en-US", {
+    weekday: "long", month: "long", day: "numeric", timeZone: TZ
+  })
+}
+
 export default async function SchedulePage({
   searchParams,
 }: {
-  searchParams: { week?: string, view?: string }
+  searchParams: { week?: string, view?: string, day?: string }
 }) {
   const supabase = await createClient()
   const weekOffset = parseInt(searchParams.week || "0")
   const viewMode = searchParams.view || "week"
+  const dayOffset = parseInt(searchParams.day || "0")
 
   const now = new Date()
 
-  // Get today in Pacific
+  // Today in Pacific
   const todayPacific = getPacificDateStr(now)
-  const { start: todayStart, end: todayEnd } = getPacificDayBounds(todayPacific, now)
 
-  // Get current Pacific hour/minute for time line
+  // Target day for day view (with offset)
+  const targetDate = new Date(now)
+  targetDate.setDate(targetDate.getDate() + dayOffset)
+  const targetPacific = getPacificDateStr(targetDate)
+  const { start: dayStart, end: dayEnd } = getPacificDayBounds(targetPacific, now)
+
+  // Current Pacific hour/minute for time line
   const nowPTHour = getLocalHour(now.toISOString())
   const nowPTMinute = parseInt(now.toLocaleTimeString("en-US", {
     timeZone: TZ, minute: "2-digit", hour12: false
   }))
   const nowTop = ((nowPTHour - START_HOUR) * CELL_HEIGHT) + (nowPTMinute / 60 * CELL_HEIGHT)
 
-  // Get Pacific day of week (0=Sun)
-  const ptDayOfWeek = parseInt(now.toLocaleDateString("en-US", {
-    timeZone: TZ, weekday: "short"
-  }) === "Sun" ? "0" :
-    now.toLocaleDateString("en-US", { timeZone: TZ, weekday: "short" }) === "Mon" ? "1" :
-    now.toLocaleDateString("en-US", { timeZone: TZ, weekday: "short" }) === "Tue" ? "2" :
-    now.toLocaleDateString("en-US", { timeZone: TZ, weekday: "short" }) === "Wed" ? "3" :
-    now.toLocaleDateString("en-US", { timeZone: TZ, weekday: "short" }) === "Thu" ? "4" :
-    now.toLocaleDateString("en-US", { timeZone: TZ, weekday: "short" }) === "Fri" ? "5" : "6")
+  // Pacific day of week
+  const ptDayName = now.toLocaleDateString("en-US", { timeZone: TZ, weekday: "short" })
+  const ptDayOfWeek = ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"].indexOf(ptDayName)
 
-  // Calculate week start in Pacific
-  const weekStartPacific = new Date(todayStart)
+  // Week bounds
+  const { start: weekStartBase } = getPacificDayBounds(todayPacific, now)
+  const weekStartPacific = new Date(weekStartBase)
   weekStartPacific.setDate(weekStartPacific.getDate() - ptDayOfWeek + weekOffset * 7)
   const weekEndPacific = new Date(weekStartPacific)
   weekEndPacific.setDate(weekStartPacific.getDate() + 7)
 
-  const queryFrom = viewMode === "day" ? todayStart.toISOString() : weekStartPacific.toISOString()
-  const queryTo = viewMode === "day" ? todayEnd.toISOString() : weekEndPacific.toISOString()
+  const queryFrom = viewMode === "day" ? dayStart.toISOString() : weekStartPacific.toISOString()
+  const queryTo = viewMode === "day" ? dayEnd.toISOString() : weekEndPacific.toISOString()
 
   const { data: jobs } = await supabase
     .from("jobs")
@@ -100,7 +105,6 @@ export default async function SchedulePage({
 
   const list = jobs || []
 
-  // Generate week days
   const days = Array.from({ length: 7 }, (_, i) => {
     const d = new Date(weekStartPacific)
     d.setDate(weekStartPacific.getDate() + i)
@@ -108,8 +112,9 @@ export default async function SchedulePage({
   })
 
   const isCurrentWeek = weekOffset === 0
+  const prevWeek = weekOffset - 1
+  const nextWeek = weekOffset + 1
 
-  // Week label
   const ws = new Date(weekStartPacific)
   const we = new Date(weekStartPacific)
   we.setDate(we.getDate() + 6)
@@ -117,19 +122,16 @@ export default async function SchedulePage({
     ? `${MONTHS[ws.getMonth()]} ${ws.getDate()} – ${we.getDate()}, ${we.getFullYear()}`
     : `${MONTHS[ws.getMonth()]} ${ws.getDate()} – ${MONTHS[we.getMonth()]} ${we.getDate()}, ${we.getFullYear()}`
 
-  const todayLabel = now.toLocaleDateString("en-US", {
-    weekday: "long", month: "long", day: "numeric", timeZone: TZ
-  })
-
-  const todayJobs = list.filter(j => j.scheduled_at && isSameDay(j.scheduled_at, todayPacific))
+  const dayJobs = list.filter(j => j.scheduled_at && isSameDay(j.scheduled_at, targetPacific))
     .sort((a, b) => new Date(a.scheduled_at).getTime() - new Date(b.scheduled_at).getTime())
 
-  const prevWeek = weekOffset - 1
-  const nextWeek = weekOffset + 1
+  const prevDay = dayOffset - 1
+  const nextDay = dayOffset + 1
+  const isToday = targetPacific === todayPacific
 
   function JobBlock({ job, fullWidth = false }: { job: any, fullWidth?: boolean }) {
     const isAllDay = (job.estimated_duration_min || 60) >= ALL_DAY_THRESHOLD
-    if (isAllDay) return null // handled separately
+    if (isAllDay) return null
 
     const hour = getLocalHour(job.scheduled_at)
     const minute = getLocalMinute(job.scheduled_at)
@@ -165,12 +167,12 @@ export default async function SchedulePage({
   function AllDayBlock({ job }: { job: any }) {
     const color = serviceColors[job.service_type] || "#6B7280"
     const emoji = serviceEmojis[job.service_type] || "📋"
-    const days = Math.round((job.estimated_duration_min || 480) / 480)
+    const d = Math.round((job.estimated_duration_min || 480) / 480)
     return (
       <a href={"/jobs/" + job.id}
         className="block rounded-md px-2 py-1 text-white text-xs font-semibold truncate hover:opacity-90 mb-1"
         style={{ background: color }}>
-        {emoji} {(job.customers as any)?.name} · {days}d
+        {emoji} {(job.customers as any)?.name} · {d}d
       </a>
     )
   }
@@ -184,34 +186,45 @@ export default async function SchedulePage({
           style={{ background: "#1A56E8" }}>
           + New Job
         </a>
-        <a href="?view=day"
-          className={"px-4 py-2 rounded-lg border text-sm font-semibold transition-colors " + (viewMode === "day" ? "text-white border-blue-600" : "bg-white text-slate-700 border-slate-300 hover:bg-slate-50")}
-          style={{ background: viewMode === "day" ? "#1A56E8" : undefined }}>
+
+        <a href="?view=day&day=0"
+          className={"px-4 py-2 rounded-lg border text-sm font-semibold transition-colors " + (viewMode === "day" && isToday ? "text-white border-blue-600" : "bg-white text-slate-700 border-slate-300 hover:bg-slate-50")}
+          style={{ background: viewMode === "day" && isToday ? "#1A56E8" : undefined }}>
           Today
         </a>
+
         <a href="?view=week&week=0"
           className={"px-4 py-2 rounded-lg border text-sm font-semibold transition-colors " + (viewMode === "week" ? "text-white border-blue-600" : "bg-white text-slate-700 border-slate-300 hover:bg-slate-50")}
           style={{ background: viewMode === "week" ? "#1A56E8" : undefined }}>
           Week
         </a>
 
-        {viewMode === "week" && (
-          <>
-            <div className="flex items-center gap-1">
+        {/* Navigation arrows */}
+        <div className="flex items-center gap-1">
+          {viewMode === "day" ? (
+            <>
+              <a href={"?view=day&day=" + prevDay}
+                className="w-8 h-8 rounded-full flex items-center justify-center text-slate-500 hover:bg-slate-100 text-xl font-bold">‹</a>
+              <a href={"?view=day&day=" + nextDay}
+                className="w-8 h-8 rounded-full flex items-center justify-center text-slate-500 hover:bg-slate-100 text-xl font-bold">›</a>
+            </>
+          ) : (
+            <>
               <a href={"?view=week&week=" + prevWeek}
                 className="w-8 h-8 rounded-full flex items-center justify-center text-slate-500 hover:bg-slate-100 text-xl font-bold">‹</a>
               <a href={"?view=week&week=" + nextWeek}
                 className="w-8 h-8 rounded-full flex items-center justify-center text-slate-500 hover:bg-slate-100 text-xl font-bold">›</a>
-            </div>
-            <h2 className="text-base font-semibold text-slate-800">{rangeLabel}</h2>
-          </>
-        )}
-        {viewMode === "day" && (
-          <h2 className="text-base font-semibold text-slate-800">{todayLabel}</h2>
-        )}
+            </>
+          )}
+        </div>
+
+        <h2 className="text-base font-semibold text-slate-800">
+          {viewMode === "day" ? formatDayLabel(targetPacific) : rangeLabel}
+        </h2>
+
         <div className="ml-auto text-sm text-slate-400">
           {viewMode === "day"
-            ? `${todayJobs.length} job${todayJobs.length !== 1 ? "s" : ""} today`
+            ? `${dayJobs.length} job${dayJobs.length !== 1 ? "s" : ""}`
             : `${list.length} job${list.length !== 1 ? "s" : ""} this week`}
         </div>
       </div>
@@ -230,20 +243,19 @@ export default async function SchedulePage({
             ))}
           </div>
           <div className="flex-1 overflow-auto">
-            <div className="h-12 border-b border-slate-200 bg-blue-50 flex flex-col items-center justify-center sticky top-0 z-10">
-              <p className="text-xs font-semibold uppercase tracking-wide text-blue-600">
-                {now.toLocaleDateString("en-US", { weekday: "short", timeZone: TZ })}
+            <div className={"h-12 border-b border-slate-200 flex flex-col items-center justify-center sticky top-0 z-10 " + (isToday ? "bg-blue-50" : "bg-white")}>
+              <p className={"text-xs font-semibold uppercase tracking-wide " + (isToday ? "text-blue-600" : "text-slate-400")}>
+                {new Date(targetPacific + "T12:00:00Z").toLocaleDateString("en-US", { weekday: "short", timeZone: TZ })}
               </p>
-              <div className="w-7 h-7 rounded-full bg-blue-600 flex items-center justify-center text-sm font-bold text-white">
-                {now.toLocaleDateString("en-US", { day: "numeric", timeZone: TZ })}
+              <div className={"w-7 h-7 rounded-full flex items-center justify-center text-sm font-bold " + (isToday ? "bg-blue-600 text-white" : "text-slate-700")}>
+                {parseInt(targetPacific.split("-")[2])}
               </div>
             </div>
 
-            {/* All day events */}
-            {todayJobs.filter(j => (j.estimated_duration_min || 60) >= ALL_DAY_THRESHOLD).length > 0 && (
+            {dayJobs.filter(j => (j.estimated_duration_min || 60) >= ALL_DAY_THRESHOLD).length > 0 && (
               <div className="border-b border-slate-200 bg-slate-50 px-2 py-1.5">
                 <p className="text-xs text-slate-400 mb-1">All day</p>
-                {todayJobs.filter(j => (j.estimated_duration_min || 60) >= ALL_DAY_THRESHOLD).map(job => (
+                {dayJobs.filter(j => (j.estimated_duration_min || 60) >= ALL_DAY_THRESHOLD).map(job => (
                   <AllDayBlock key={job.id} job={job} />
                 ))}
               </div>
@@ -253,18 +265,18 @@ export default async function SchedulePage({
               {HOURS.map(h => (
                 <div key={h} className="border-b border-slate-100" style={{ height: CELL_HEIGHT }}></div>
               ))}
-              {nowPTHour >= START_HOUR && nowPTHour <= END_HOUR && (
+              {isToday && nowPTHour >= START_HOUR && nowPTHour <= END_HOUR && (
                 <div className="absolute left-0 right-0 z-20 flex items-center pointer-events-none" style={{ top: nowTop }}>
                   <div className="w-2.5 h-2.5 rounded-full bg-red-500 -ml-1.5 shrink-0"></div>
                   <div className="flex-1 h-0.5 bg-red-500"></div>
                 </div>
               )}
-              {todayJobs.map(job => <JobBlock key={job.id} job={job} fullWidth={true} />)}
+              {dayJobs.map(job => <JobBlock key={job.id} job={job} fullWidth={true} />)}
             </div>
 
-            {todayJobs.length === 0 && (
+            {dayJobs.length === 0 && (
               <div className="flex flex-col items-center justify-center py-20 text-slate-300">
-                <p className="text-lg font-semibold">No jobs scheduled today</p>
+                <p className="text-lg font-semibold">No jobs scheduled</p>
                 <a href="/jobs/new" className="mt-3 text-sm font-semibold text-blue-600">+ Schedule a job</a>
               </div>
             )}
@@ -299,21 +311,19 @@ export default async function SchedulePage({
 
                 return (
                   <div key={i} className="flex-1 min-w-0 border-r border-slate-200 last:border-0">
-                    <div className={"h-12 border-b border-slate-200 flex flex-col items-center justify-center sticky top-0 z-10 " + (isToday ? "bg-blue-50" : "bg-white")}>
+                    <a href={"?view=day&day=" + (i - ptDayOfWeek + weekOffset * 7)}
+                      className={"h-12 border-b border-slate-200 flex flex-col items-center justify-center sticky top-0 z-10 cursor-pointer hover:bg-slate-50 transition-colors " + (isToday ? "bg-blue-50" : "bg-white")}>
                       <p className={"text-xs font-semibold uppercase tracking-wide " + (isToday ? "text-blue-600" : "text-slate-400")}>
                         {dayName}
                       </p>
                       <div className={"w-7 h-7 rounded-full flex items-center justify-center text-sm font-bold " + (isToday ? "bg-blue-600 text-white" : "text-slate-700")}>
                         {dayNum}
                       </div>
-                    </div>
+                    </a>
 
-                    {/* All day events row */}
                     {allDayJobs.length > 0 && (
                       <div className="border-b border-slate-200 bg-slate-50 px-1 py-1">
-                        {allDayJobs.map(job => (
-                          <AllDayBlock key={job.id} job={job} />
-                        ))}
+                        {allDayJobs.map(job => <AllDayBlock key={job.id} job={job} />)}
                       </div>
                     )}
 
