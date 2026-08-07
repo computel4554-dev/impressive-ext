@@ -1,14 +1,60 @@
 "use client"
 import { useState, useRef, useEffect } from "react"
 import { createClient } from "@/lib/supabase/client"
-import { Camera, Trash2, CheckCircle2 } from "lucide-react"
+import { Camera, ImagePlus, Trash2 } from "lucide-react"
+
+async function compressImage(file: File, maxSizeKB = 800): Promise<Blob> {
+  return new Promise((resolve) => {
+    const img = new Image()
+    const url = URL.createObjectURL(file)
+    img.onload = () => {
+      URL.revokeObjectURL(url)
+      const canvas = document.createElement("canvas")
+      let { width, height } = img
+
+      // Scale down if too large
+      const maxDim = 1600
+      if (width > maxDim || height > maxDim) {
+        if (width > height) {
+          height = (height / width) * maxDim
+          width = maxDim
+        } else {
+          width = (width / height) * maxDim
+          height = maxDim
+        }
+      }
+
+      canvas.width = width
+      canvas.height = height
+      const ctx = canvas.getContext("2d")!
+      ctx.drawImage(img, 0, 0, width, height)
+
+      // Try different quality levels until under maxSizeKB
+      let quality = 0.8
+      const tryCompress = () => {
+        canvas.toBlob((blob) => {
+          if (!blob) { resolve(new Blob()); return }
+          if (blob.size / 1024 > maxSizeKB && quality > 0.3) {
+            quality -= 0.1
+            tryCompress()
+          } else {
+            resolve(blob)
+          }
+        }, "image/jpeg", quality)
+      }
+      tryCompress()
+    }
+    img.src = url
+  })
+}
 
 export function PhotoUpload({ jobId }: { jobId: string }) {
   const [uploading, setUploading] = useState(false)
   const [photos, setPhotos] = useState<any[]>([])
   const [error, setError] = useState("")
   const [deleting, setDeleting] = useState<string | null>(null)
-  const inputRef = useRef<HTMLInputElement>(null)
+  const cameraRef = useRef<HTMLInputElement>(null)
+  const galleryRef = useRef<HTMLInputElement>(null)
   const supabase = createClient()
 
   async function loadPhotos() {
@@ -22,23 +68,23 @@ export function PhotoUpload({ jobId }: { jobId: string }) {
 
   useEffect(() => { loadPhotos() }, [jobId])
 
-  async function handlePhoto(e: React.ChangeEvent<HTMLInputElement>) {
-    const file = e.target.files?.[0]
+  async function handleFile(file: File) {
     if (!file) return
     setUploading(true)
     setError("")
     try {
-      const ext = file.name.split(".").pop() || "jpg"
-      const fileName = jobId + "/" + Date.now() + "." + ext
+      // Compress before upload
+      const compressed = await compressImage(file)
+      const fileName = jobId + "/" + Date.now() + ".jpg"
 
       const { error: uploadError } = await supabase.storage
         .from("job-photos")
-        .upload(fileName, file, { upsert: true })
+        .upload(fileName, compressed, {
+          upsert: true,
+          contentType: "image/jpeg",
+        })
 
       if (uploadError) throw new Error(uploadError.message)
-
-      const { data: { publicUrl } } = supabase.storage
-        .from("job-photos").getPublicUrl(fileName)
 
       const res = await fetch("/api/attachments", {
         method: "POST",
@@ -51,14 +97,14 @@ export function PhotoUpload({ jobId }: { jobId: string }) {
         }),
       })
 
-      if (!res.ok) throw new Error("Failed to save photo")
-
+      if (!res.ok) throw new Error("Failed to save photo record")
       await loadPhotos()
     } catch (err: any) {
       setError(err.message)
     } finally {
       setUploading(false)
-      if (inputRef.current) inputRef.current.value = ""
+      if (cameraRef.current) cameraRef.current.value = ""
+      if (galleryRef.current) galleryRef.current.value = ""
     }
   }
 
@@ -75,25 +121,45 @@ export function PhotoUpload({ jobId }: { jobId: string }) {
 
   return (
     <div className="space-y-3">
-      <input
-        ref={inputRef}
-        type="file"
-        accept="image/*"
-        capture="environment"
-        onChange={handlePhoto}
-        className="hidden"
-        id={"photo-" + jobId}
-      />
+      {/* Hidden inputs */}
+      <input ref={cameraRef} type="file" accept="image/*" capture="environment"
+        onChange={e => e.target.files?.[0] && handleFile(e.target.files[0])}
+        className="hidden" id={"cam-" + jobId} />
+      <input ref={galleryRef} type="file" accept="image/*"
+        onChange={e => e.target.files?.[0] && handleFile(e.target.files[0])}
+        className="hidden" id={"gal-" + jobId} />
 
-      <label htmlFor={"photo-" + jobId}
-        className="flex items-center justify-center gap-2 w-full py-3 rounded-xl border-2 border-dashed border-slate-200 text-sm font-semibold text-slate-500 cursor-pointer hover:border-blue-300 hover:text-blue-500 transition-colors">
-        {uploading ? "Uploading..." : (
-          <>
-            <Camera className="h-4 w-4" />
-            Take Photo
-          </>
-        )}
-      </label>
+      {/* Buttons */}
+      <div className="grid grid-cols-2 gap-2">
+        <label htmlFor={"cam-" + jobId}
+          className="flex items-center justify-center gap-2 py-3 rounded-xl border-2 border-dashed border-slate-200 text-sm font-semibold text-slate-500 cursor-pointer hover:border-blue-300 hover:text-blue-500 transition-colors">
+          {uploading ? (
+            <span className="text-xs">Uploading...</span>
+          ) : (
+            <>
+              <Camera className="h-4 w-4" />
+              Camera
+            </>
+          )}
+        </label>
+        <label htmlFor={"gal-" + jobId}
+          className="flex items-center justify-center gap-2 py-3 rounded-xl border-2 border-dashed border-slate-200 text-sm font-semibold text-slate-500 cursor-pointer hover:border-blue-300 hover:text-blue-500 transition-colors">
+          {uploading ? (
+            <span className="text-xs">Uploading...</span>
+          ) : (
+            <>
+              <ImagePlus className="h-4 w-4" />
+              Gallery
+            </>
+          )}
+        </label>
+      </div>
+
+      {uploading && (
+        <div className="w-full bg-slate-200 rounded-full h-1.5">
+          <div className="bg-blue-600 h-1.5 rounded-full animate-pulse" style={{ width: "60%" }}></div>
+        </div>
+      )}
 
       {error && <p className="text-xs text-red-600">{error}</p>}
 
