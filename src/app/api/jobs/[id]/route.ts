@@ -84,28 +84,58 @@ export async function PATCH(request: NextRequest, { params }: { params: { id: st
 
     // ── AUTO FOLLOW-UP JOBS ──────────────────────────────────
     if (status === "completed" && previousStatus !== "completed") {
-      // Rodents → follow-up in 4 days
-      if (finalServiceType === "rodents") {
-        await createFollowUpJob(
-          supabase,
-          { ...currentJob, technician_id: technician_id || currentJob?.technician_id },
-          4,
-          "rodents",
-          `Auto follow-up from job ${currentJob?.job_number}. Check rodent bait stations and activity.`
-        )
-      }
+  // Check if follow-up already exists to avoid duplicates
+  const followUpDateRodents = new Date(currentJob?.scheduled_at || new Date())
+  followUpDateRodents.setDate(followUpDateRodents.getDate() + 4)
+  const followUpDatePest = new Date(currentJob?.scheduled_at || new Date())
+  followUpDatePest.setDate(followUpDatePest.getDate() + 180)
 
-      // Pest Control → follow-up in 6 months
-      if (finalServiceType === "pest_control") {
-        await createFollowUpJob(
-          supabase,
-          { ...currentJob, technician_id: technician_id || currentJob?.technician_id },
-          180,
-          "pest_control",
-          `6-month follow-up from job ${currentJob?.job_number}. Semi-annual pest control service.`
-        )
-      }
+  if (finalServiceType === "rodents") {
+    // Check if follow-up already exists
+    const { data: existing } = await supabase
+      .from("jobs")
+      .select("id")
+      .eq("customer_id", currentJob?.customer_id)
+      .eq("service_type", "rodents")
+      .gte("scheduled_at", new Date(currentJob?.scheduled_at || new Date()).toISOString())
+      .neq("id", params.id)
+      .limit(1)
+
+    if (!existing || existing.length === 0) {
+      await createFollowUpJob(
+        supabase,
+        { ...currentJob, technician_id: technician_id || currentJob?.technician_id },
+        4,
+        "rodents",
+        `Auto follow-up from job ${currentJob?.job_number}. Check rodent bait stations and activity.`
+      )
     }
+  }
+
+  if (finalServiceType === "pest_control") {
+    // Check if follow-up already exists
+    const sixMonthsLater = new Date(currentJob?.scheduled_at || new Date())
+    sixMonthsLater.setDate(sixMonthsLater.getDate() + 160)
+    const { data: existing } = await supabase
+      .from("jobs")
+      .select("id")
+      .eq("customer_id", currentJob?.customer_id)
+      .eq("service_type", "pest_control")
+      .gte("scheduled_at", sixMonthsLater.toISOString())
+      .neq("id", params.id)
+      .limit(1)
+
+    if (!existing || existing.length === 0) {
+      await createFollowUpJob(
+        supabase,
+        { ...currentJob, technician_id: technician_id || currentJob?.technician_id },
+        180,
+        "pest_control",
+        `6-month follow-up from job ${currentJob?.job_number}. Semi-annual pest control service.`
+      )
+    }
+  }
+}
 
     // ── GOOGLE CALENDAR SYNC ─────────────────────────────────
     const newScheduledAt = scheduled_at || currentJob?.scheduled_at

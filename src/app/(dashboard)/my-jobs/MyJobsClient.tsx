@@ -33,21 +33,24 @@ interface JobCardProps {
   saving: boolean
   saved: boolean
   collected: boolean
+  notified: boolean
+  userName: string
   onToggle: () => void
   onNoteChange: (val: string) => void
   onCheckIn: () => void
   onComplete: () => void
   onToggleCollected: () => void
+  onNotifyOffice: () => void
 }
 
 function JobCard({
-  job, currentStatus, expanded, note, saving, saved, collected,
-  onToggle, onNoteChange, onCheckIn, onComplete, onToggleCollected
+  job, currentStatus, expanded, note, saving, saved, collected, notified, userName,
+  onToggle, onNoteChange, onCheckIn, onComplete, onToggleCollected, onNotifyOffice
 }: JobCardProps) {
   const customer = job.customers as any
   const property = job.customer_properties as any
   const isCompleted = currentStatus === "completed"
-  const hasAmount = job.amount_to_collect && job.amount_to_collect > 0
+  const hasAmount = job.amount_to_collect && Number(job.amount_to_collect) > 0
 
   const scheduledDate = job.scheduled_at ? new Date(job.scheduled_at) : null
   const time = scheduledDate
@@ -130,10 +133,10 @@ function JobCard({
             </div>
           )}
 
-          {/* Amount to collect */}
+          {/* Payment section */}
           {hasAmount && (
             <div className={"rounded-xl border p-3 " + (collected ? "bg-green-50 border-green-200" : "bg-amber-50 border-amber-200")}>
-              <div className="flex items-center justify-between">
+              <div className="flex items-center justify-between mb-2">
                 <div>
                   <p className={"text-xs font-bold uppercase tracking-wide mb-0.5 " + (collected ? "text-green-700" : "text-amber-700")}>
                     Amount to Collect
@@ -142,12 +145,17 @@ function JobCard({
                     ${Number(job.amount_to_collect).toFixed(2)}
                   </p>
                 </div>
-                <button
-                  onClick={onToggleCollected}
-                  className={"px-4 py-2 rounded-xl text-sm font-bold text-white transition-all " + (collected ? "bg-green-600" : "bg-amber-500")}>
+                <button onClick={onToggleCollected}
+                  className={"px-4 py-2 rounded-xl text-sm font-bold text-white " + (collected ? "bg-green-600" : "bg-amber-500")}>
                   {collected ? "✓ Collected" : "Mark Collected"}
                 </button>
               </div>
+              {!collected && (
+                <button onClick={onNotifyOffice} disabled={notified}
+                  className={"w-full py-2 rounded-lg text-xs font-semibold border transition-colors " + (notified ? "bg-slate-100 text-slate-400 border-slate-200" : "text-amber-700 border-amber-300 bg-amber-50 hover:bg-amber-100")}>
+                  {notified ? "✓ Office Notified" : "📱 Notify Office — Payment Not Collected"}
+                </button>
+              )}
             </div>
           )}
 
@@ -158,10 +166,7 @@ function JobCard({
 
           <div>
             <label className="block text-xs font-semibold text-slate-500 uppercase tracking-wide mb-1.5">Your Notes</label>
-            <textarea
-              value={note}
-              onChange={e => onNoteChange(e.target.value)}
-              rows={3}
+            <textarea value={note} onChange={e => onNoteChange(e.target.value)} rows={3}
               className="w-full px-3 py-2.5 rounded-lg border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 resize-none"
               placeholder="What did you find? What did you treat?" />
           </div>
@@ -197,6 +202,7 @@ export default function MyJobsClient({ jobs, technicianId, userName, customerRes
   const [savedJobs, setSavedJobs] = useState<Record<string,boolean>>({})
   const [jobStatuses, setJobStatuses] = useState<Record<string,string>>({})
   const [collectedMap, setCollectedMap] = useState<Record<string,boolean>>({})
+  const [notifiedMap, setNotifiedMap] = useState<Record<string,boolean>>({})
 
   const today = new Date().toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" })
   const getStatus = (job: any) => jobStatuses[job.id] || job.status
@@ -259,6 +265,19 @@ export default function MyJobsClient({ jobs, technicianId, userName, customerRes
     })
   }
 
+  async function notifyOffice(jobId: string) {
+    setNotifiedMap(prev => ({ ...prev, [jobId]: true }))
+    try {
+      await fetch("/api/notify-payment", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ job_id: jobId, technician_name: userName }),
+      })
+    } catch (err) {
+      console.error("Notify error:", err)
+    }
+  }
+
   function renderJobs(jobList: any[]) {
     return jobList.map(job => (
       <JobCard
@@ -270,11 +289,14 @@ export default function MyJobsClient({ jobs, technicianId, userName, customerRes
         saving={updating === job.id}
         saved={savedJobs[job.id] || false}
         collected={isCollected(job)}
+        notified={notifiedMap[job.id] || false}
+        userName={userName}
         onToggle={() => setExpandedJob(expandedJob === job.id ? null : job.id)}
         onNoteChange={(val) => handleNoteChange(job.id, val)}
         onCheckIn={() => updateStatus(job.id, "in_progress")}
         onComplete={() => updateStatus(job.id, "completed")}
         onToggleCollected={() => toggleCollected(job.id, isCollected(job))}
+        onNotifyOffice={() => notifyOffice(job.id)}
       />
     ))
   }
@@ -289,7 +311,6 @@ export default function MyJobsClient({ jobs, technicianId, userName, customerRes
         <p className="text-sm text-slate-500 mt-0.5">{today}</p>
       </div>
 
-      {/* Customer search */}
       <form method="GET" action="/my-jobs">
         <div className="relative">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />

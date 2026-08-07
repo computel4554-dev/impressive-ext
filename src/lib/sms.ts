@@ -39,3 +39,6 @@ export function jobAssignedMessage(jobNumber: string, customerName: string, date
 export function jobRescheduledMessage(jobNumber: string, customerName: string, date: string, time: string) {
   return `Impressive Exterminating: Job ${jobNumber} - ${customerName} has been rescheduled to ${date} at ${time}. Check the app for details.`
 }
+export function paymentPendingMessage(technicianName: string, customerName: string, jobNumber: string, amount: number) {
+  return `ImpressiveOps: ${technicianName} reports payment of $${amount.toFixed(2)} was NOT collected at job ${jobNumber} - ${customerName}. Follow up needed.`
+}
