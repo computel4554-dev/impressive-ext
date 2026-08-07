@@ -57,7 +57,7 @@ export async function PATCH(request: NextRequest, { params }: { params: { id: st
   try {
     const supabase = createAdminClient()
     const body = await request.json()
-    const { status, technician_id, office_notes, scheduled_at, estimated_duration_min, technician_notes, service_type } = body
+    const { status, technician_id, office_notes, scheduled_at, estimated_duration_min, technician_notes, service_type, amount_collected } = body
 
     const { data: currentJob } = await supabase
       .from("jobs")
@@ -70,7 +70,8 @@ export async function PATCH(request: NextRequest, { params }: { params: { id: st
     if (scheduled_at) updateData.scheduled_at = scheduled_at
     if (estimated_duration_min) updateData.estimated_duration_min = parseInt(estimated_duration_min)
     if (technician_notes) updateData.technician_notes = technician_notes
-    if (service_type) updateData.service_type = service_type
+    if (service_type) updateData.service_type = service_type 
+    if (amount_collected !== undefined) updateData.amount_collected = amount_collected
     if (body.service_types?.length > 0) updateData.service_types = body.service_types
     const { error } = await supabase
       .from("jobs")

@@ -1,6 +1,6 @@
 "use client"
 import { useState, useCallback } from "react"
-import { MapPin, Phone, CheckCircle2, ChevronDown, ChevronUp, Search } from "lucide-react"
+import { MapPin, Phone, CheckCircle2, ChevronDown, ChevronUp, Search, DollarSign } from "lucide-react"
 import { PhotoUpload } from "./PhotoUpload"
 import Link from "next/link"
 
@@ -19,6 +19,10 @@ const serviceLabels: Record<string,string> = {
   rodents: "Rodents", flea_treatment: "Flea Treatment", rodent_inspection: "Rodent Inspection",
   rodent_exclusion: "Rodent Exclusion", wasp_removal: "Wasp Removal",
   bedbug_treatment: "Bedbug Treatment", bedbug_inspection: "Bedbug Inspection",
+  mosquito_control: "Mosquito Control", ant_elimination: "Ant Elimination",
+  fumigation: "Fumigation", crew_work: "Crew Work", local_treatment: "Local Treatment",
+  sign_off_wood: "Sign off Wood", fume_bags_drop_off: "Fume Bags Drop Off",
+  alonso_personal_day: "Alonso Personal Day", spiders: "Spiders",
 }
 
 interface JobCardProps {
@@ -28,19 +32,22 @@ interface JobCardProps {
   note: string
   saving: boolean
   saved: boolean
+  collected: boolean
   onToggle: () => void
   onNoteChange: (val: string) => void
   onCheckIn: () => void
   onComplete: () => void
+  onToggleCollected: () => void
 }
 
 function JobCard({
-  job, currentStatus, expanded, note, saving, saved,
-  onToggle, onNoteChange, onCheckIn, onComplete
+  job, currentStatus, expanded, note, saving, saved, collected,
+  onToggle, onNoteChange, onCheckIn, onComplete, onToggleCollected
 }: JobCardProps) {
   const customer = job.customers as any
   const property = job.customer_properties as any
   const isCompleted = currentStatus === "completed"
+  const hasAmount = job.amount_to_collect && job.amount_to_collect > 0
 
   const scheduledDate = job.scheduled_at ? new Date(job.scheduled_at) : null
   const time = scheduledDate
@@ -51,7 +58,7 @@ function JobCard({
     : ""
 
   return (
-    <div className={`bg-white rounded-2xl border shadow-sm overflow-hidden transition-all ${isCompleted ? "opacity-50" : ""} ${currentStatus === "in_progress" ? "border-blue-400 ring-2 ring-blue-100" : "border-slate-200"}`}>
+    <div className={"bg-white rounded-2xl border shadow-sm overflow-hidden transition-all " + (isCompleted ? "opacity-50" : "") + (currentStatus === "in_progress" ? " border-blue-400 ring-2 ring-blue-100" : " border-slate-200")}>
       <div className="p-4">
         <div className="flex items-start gap-3">
           <div className="text-center bg-slate-900 rounded-xl px-3 py-2 shrink-0">
@@ -64,11 +71,17 @@ function JobCard({
               {isCompleted && <CheckCircle2 className="h-5 w-5 text-green-500 shrink-0" />}
             </div>
             <p className="text-sm text-slate-500">{serviceLabels[job.service_type] || job.service_type}</p>
-            <div className="flex items-center gap-2 mt-2">
-              <span className={`px-2.5 py-1 rounded-full text-xs font-semibold ${statusColor[currentStatus] || "bg-slate-100 text-slate-500"}`}>
+            <div className="flex items-center gap-2 mt-2 flex-wrap">
+              <span className={"px-2.5 py-1 rounded-full text-xs font-semibold " + (statusColor[currentStatus] || "bg-slate-100 text-slate-500")}>
                 {currentStatus?.replace(/_/g, " ")}
               </span>
               {saved && <span className="text-xs text-green-600 font-semibold">✓ Saved!</span>}
+              {hasAmount && (
+                <span className={"px-2.5 py-1 rounded-full text-xs font-bold flex items-center gap-1 " + (collected ? "bg-green-100 text-green-700" : "bg-amber-100 text-amber-700")}>
+                  <DollarSign className="h-3 w-3" />
+                  {collected ? "Collected" : `Collect $${Number(job.amount_to_collect).toFixed(2)}`}
+                </span>
+              )}
             </div>
           </div>
           {!isCompleted && (
@@ -117,6 +130,27 @@ function JobCard({
             </div>
           )}
 
+          {/* Amount to collect */}
+          {hasAmount && (
+            <div className={"rounded-xl border p-3 " + (collected ? "bg-green-50 border-green-200" : "bg-amber-50 border-amber-200")}>
+              <div className="flex items-center justify-between">
+                <div>
+                  <p className={"text-xs font-bold uppercase tracking-wide mb-0.5 " + (collected ? "text-green-700" : "text-amber-700")}>
+                    Amount to Collect
+                  </p>
+                  <p className={"text-2xl font-bold " + (collected ? "text-green-700" : "text-amber-700")}>
+                    ${Number(job.amount_to_collect).toFixed(2)}
+                  </p>
+                </div>
+                <button
+                  onClick={onToggleCollected}
+                  className={"px-4 py-2 rounded-xl text-sm font-bold text-white transition-all " + (collected ? "bg-green-600" : "bg-amber-500")}>
+                  {collected ? "✓ Collected" : "Mark Collected"}
+                </button>
+              </div>
+            </div>
+          )}
+
           <div>
             <label className="block text-xs font-semibold text-slate-500 uppercase tracking-wide mb-1.5">Photos</label>
             <PhotoUpload jobId={job.id} />
@@ -162,9 +196,11 @@ export default function MyJobsClient({ jobs, technicianId, userName, customerRes
   const [notes, setNotes] = useState<Record<string,string>>({})
   const [savedJobs, setSavedJobs] = useState<Record<string,boolean>>({})
   const [jobStatuses, setJobStatuses] = useState<Record<string,string>>({})
+  const [collectedMap, setCollectedMap] = useState<Record<string,boolean>>({})
 
   const today = new Date().toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" })
   const getStatus = (job: any) => jobStatuses[job.id] || job.status
+  const isCollected = (job: any) => collectedMap[job.id] ?? job.amount_collected ?? false
 
   const todayJobs = jobs.filter(j => {
     const d = new Date(j.scheduled_at)
@@ -213,6 +249,16 @@ export default function MyJobsClient({ jobs, technicianId, userName, customerRes
     }
   }
 
+  async function toggleCollected(jobId: string, currentCollected: boolean) {
+    const newVal = !currentCollected
+    setCollectedMap(prev => ({ ...prev, [jobId]: newVal }))
+    await fetch("/api/jobs/" + jobId, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ amount_collected: newVal }),
+    })
+  }
+
   function renderJobs(jobList: any[]) {
     return jobList.map(job => (
       <JobCard
@@ -223,10 +269,12 @@ export default function MyJobsClient({ jobs, technicianId, userName, customerRes
         note={notes[job.id] || ""}
         saving={updating === job.id}
         saved={savedJobs[job.id] || false}
+        collected={isCollected(job)}
         onToggle={() => setExpandedJob(expandedJob === job.id ? null : job.id)}
         onNoteChange={(val) => handleNoteChange(job.id, val)}
         onCheckIn={() => updateStatus(job.id, "in_progress")}
         onComplete={() => updateStatus(job.id, "completed")}
+        onToggleCollected={() => toggleCollected(job.id, isCollected(job))}
       />
     ))
   }
@@ -245,27 +293,18 @@ export default function MyJobsClient({ jobs, technicianId, userName, customerRes
       <form method="GET" action="/my-jobs">
         <div className="relative">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
-          <input
-            type="text"
-            name="q"
-            defaultValue={searchQuery}
+          <input type="text" name="q" defaultValue={searchQuery}
             placeholder="Search your customers..."
-            className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white shadow-sm"
-          />
+            className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white shadow-sm" />
           {searchQuery && (
-            <a href="/my-jobs" className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs font-semibold">
-              Clear
-            </a>
+            <a href="/my-jobs" className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs font-semibold">Clear</a>
           )}
         </div>
       </form>
 
-      {/* Customer search results */}
       {searchQuery && customerResults.length > 0 && (
         <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
-          <p className="px-4 py-2 text-xs font-bold text-slate-400 uppercase tracking-wide border-b border-slate-100">
-            Your Customers
-          </p>
+          <p className="px-4 py-2 text-xs font-bold text-slate-400 uppercase tracking-wide border-b border-slate-100">Your Customers</p>
           {customerResults.map((c: any) => (
             <Link key={c.id} href={"/customers/" + c.id}
               className="flex items-center gap-3 px-4 py-3 hover:bg-slate-50 border-b border-slate-50 last:border-0 transition-colors">
@@ -274,10 +313,7 @@ export default function MyJobsClient({ jobs, technicianId, userName, customerRes
               </div>
               <div className="flex-1 min-w-0">
                 <p className="font-semibold text-slate-800 text-sm">{c.name}</p>
-                <p className="text-xs text-slate-400 truncate">
-                  {c.phone_primary}
-                  {c.customer_properties?.[0]?.address && " · " + c.customer_properties[0].address}
-                </p>
+                <p className="text-xs text-slate-400 truncate">{c.phone_primary}</p>
               </div>
               <span className="text-xs text-blue-600 font-semibold shrink-0">View →</span>
             </Link>
@@ -293,18 +329,14 @@ export default function MyJobsClient({ jobs, technicianId, userName, customerRes
 
       {activeToday.length > 0 && (
         <div className="space-y-3">
-          <h2 className="text-xs font-bold text-slate-400 uppercase tracking-wide">
-            Today — {activeToday.length} remaining
-          </h2>
+          <h2 className="text-xs font-bold text-slate-400 uppercase tracking-wide">Today — {activeToday.length} remaining</h2>
           {renderJobs(activeToday)}
         </div>
       )}
 
       {completedToday.length > 0 && (
         <div className="space-y-3">
-          <h2 className="text-xs font-bold text-green-500 uppercase tracking-wide">
-            Completed today — {completedToday.length}
-          </h2>
+          <h2 className="text-xs font-bold text-green-500 uppercase tracking-wide">✓ Completed today — {completedToday.length}</h2>
           {renderJobs(completedToday)}
         </div>
       )}
