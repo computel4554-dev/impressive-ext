@@ -26,6 +26,7 @@ const serviceTypes = [
   { value: "sign_off_wood",       label: "Sign off Wood",       color: "#C2410C" },
   { value: "fume_bags_drop_off",  label: "Fume Bags Drop Off",  color: "#854D0E" },
   { value: "alonso_personal_day", label: "Alonso Personal Day", color: "#0C4A6E" },
+  { value: "spiders",             label: "Spiders",             color: "#4A1942" },
 ]
 
 export default function NewJobClient({ technicians }: { technicians: any[] }) {
@@ -41,17 +42,17 @@ export default function NewJobClient({ technicians }: { technicians: any[] }) {
   const [form, setForm] = useState({
     customer_name: "", address: "", city: "Ontario", state: "CA", zip: "", email: "", phone: "",
     scheduled_date: "", scheduled_time: "", duration: "60", priority: "normal",
-    office_notes: "", technician_id: "",
+    office_notes: "", technician_id: "", amount_to_collect: "", amount_collected: false,
   })
 
-  function set(field: string, value: string) {
+  function set(field: string, value: string | boolean) {
     setForm(prev => ({ ...prev, [field]: value }))
   }
 
   function toggleService(value: string) {
     setSelectedServices(prev => {
       if (prev.includes(value)) {
-        if (prev.length === 1) return prev // at least one required
+        if (prev.length === 1) return prev
         return prev.filter(s => s !== value)
       }
       return [...prev, value]
@@ -64,7 +65,7 @@ export default function NewJobClient({ technicians }: { technicians: any[] }) {
       return
     }
     const timer = setTimeout(async () => {
-      const res = await fetch("/api/customers/search?q=" + encodeURIComponent(form.customer_name))
+      const res = await fetch("/api/customers/search?q=" + encodeURIComponent(form.customer_name as string))
       const data = await res.json()
       setSuggestions(data.customers || [])
       setShowSuggestions(true)
@@ -98,7 +99,7 @@ export default function NewJobClient({ technicians }: { technicians: any[] }) {
     try {
       let scheduled_at: string | null = null
       if (form.scheduled_date && form.scheduled_time) {
-      scheduled_at = new Date(form.scheduled_date + "T" + form.scheduled_time + ":00").toISOString()  
+        scheduled_at = new Date(form.scheduled_date + "T" + form.scheduled_time + ":00").toISOString()
       }
       const res = await fetch("/api/jobs", {
         method: "POST",
@@ -108,7 +109,8 @@ export default function NewJobClient({ technicians }: { technicians: any[] }) {
           service_type: selectedServices[0],
           service_types: selectedServices,
           scheduled_at,
-          existing_customer_id: selectedCustomerId
+          existing_customer_id: selectedCustomerId,
+          amount_to_collect: form.amount_to_collect ? parseFloat(form.amount_to_collect as string) : null,
         }),
       })
       const data = await res.json()
@@ -138,7 +140,7 @@ export default function NewJobClient({ technicians }: { technicians: any[] }) {
           <div>
             <label className={labelClass}>Customer Name *</label>
             <div className="relative">
-              <input type="text" required value={form.customer_name}
+              <input type="text" required value={form.customer_name as string}
                 onChange={e => { set("customer_name", e.target.value); setSelectedCustomerId(null) }}
                 onFocus={() => suggestions.length > 0 && setShowSuggestions(true)}
                 className={inputClass} placeholder="Type to search existing customers..." />
@@ -162,40 +164,40 @@ export default function NewJobClient({ technicians }: { technicians: any[] }) {
               )}
             </div>
             {selectedCustomerId && (
-              <p className="text-xs text-green-600 mt-1 font-semibold">Existing customer selected</p>
+              <p className="text-xs text-green-600 mt-1 font-semibold">✓ Existing customer selected</p>
             )}
           </div>
           <div className="grid grid-cols-2 gap-4">
             <div>
               <label className={labelClass}>Phone</label>
-              <input type="tel" value={form.phone} onChange={e => set("phone", e.target.value)}
+              <input type="tel" value={form.phone as string} onChange={e => set("phone", e.target.value)}
                 className={inputClass} placeholder="(951) 555-0000" />
             </div>
             <div>
               <label className={labelClass}>Email</label>
-              <input type="email" value={form.email} onChange={e => set("email", e.target.value)}
+              <input type="email" value={form.email as string} onChange={e => set("email", e.target.value)}
                 className={inputClass} placeholder="email@example.com" />
             </div>
           </div>
           <div>
             <label className={labelClass}>Address</label>
-            <input type="text" value={form.address} onChange={e => set("address", e.target.value)}
+            <input type="text" value={form.address as string} onChange={e => set("address", e.target.value)}
               className={inputClass} placeholder="123 Main St" />
           </div>
           <div className="grid grid-cols-3 gap-4">
-            <div className="col-span-1">
+            <div>
               <label className={labelClass}>City</label>
-              <input type="text" value={form.city} onChange={e => set("city", e.target.value)}
+              <input type="text" value={form.city as string} onChange={e => set("city", e.target.value)}
                 className={inputClass} placeholder="Ontario" />
             </div>
             <div>
               <label className={labelClass}>State</label>
-              <input type="text" value={form.state} onChange={e => set("state", e.target.value)}
+              <input type="text" value={form.state as string} onChange={e => set("state", e.target.value)}
                 className={inputClass} placeholder="CA" />
             </div>
             <div>
               <label className={labelClass}>ZIP</label>
-              <input type="text" value={form.zip} onChange={e => set("zip", e.target.value)}
+              <input type="text" value={form.zip as string} onChange={e => set("zip", e.target.value)}
                 className={inputClass} placeholder="91762" />
             </div>
           </div>
@@ -203,7 +205,6 @@ export default function NewJobClient({ technicians }: { technicians: any[] }) {
 
         <div className="bg-white rounded-xl border border-slate-200 shadow-sm p-5 space-y-4">
           <h2 className="font-semibold text-slate-700 text-sm uppercase tracking-wide">Service</h2>
-
           <div>
             <label className={labelClass}>
               Service Type * — Select one or more
@@ -227,14 +228,13 @@ export default function NewJobClient({ technicians }: { technicians: any[] }) {
                     }}>
                     <span className="w-3 h-3 rounded-full shrink-0 flex items-center justify-center"
                       style={{ background: isSelected ? s.color : "#e2e8f0" }}>
-                      {isSelected && <span className="text-white text-xs leading-none">✓</span>}
+                      {isSelected && <span className="text-white leading-none" style={{ fontSize: 8 }}>✓</span>}
                     </span>
                     <span className="text-xs text-slate-700 leading-tight">{s.label}</span>
                   </button>
                 )
               })}
             </div>
-
             {selectedServices.length > 0 && (
               <div className="mt-3 flex flex-wrap gap-1.5">
                 <span className="text-xs text-slate-500 font-semibold">Selected:</span>
@@ -245,7 +245,7 @@ export default function NewJobClient({ technicians }: { technicians: any[] }) {
                       style={{ background: s.color }}>
                       {s.label}
                       <button type="button" onClick={() => toggleService(sv)}
-                        className="ml-0.5 opacity-70 hover:opacity-100 font-bold">×</button>
+                        className="ml-0.5 opacity-70 hover:opacity-100">×</button>
                     </span>
                   ) : null
                 })}
@@ -256,7 +256,7 @@ export default function NewJobClient({ technicians }: { technicians: any[] }) {
           <div className="grid grid-cols-2 gap-4">
             <div>
               <label className={labelClass}>Priority</label>
-              <select value={form.priority} onChange={e => set("priority", e.target.value)} className={inputClass}>
+              <select value={form.priority as string} onChange={e => set("priority", e.target.value)} className={inputClass}>
                 <option value="normal">Normal</option>
                 <option value="high">High</option>
                 <option value="urgent">Urgent</option>
@@ -264,7 +264,7 @@ export default function NewJobClient({ technicians }: { technicians: any[] }) {
             </div>
             <div>
               <label className={labelClass}>Assign Technician</label>
-              <select value={form.technician_id} onChange={e => set("technician_id", e.target.value)} className={inputClass}>
+              <select value={form.technician_id as string} onChange={e => set("technician_id", e.target.value)} className={inputClass}>
                 <option value="">Unassigned</option>
                 {technicians.map((t: any) => (
                   <option key={t.id} value={t.id}>{t.users?.full_name}</option>
@@ -276,17 +276,17 @@ export default function NewJobClient({ technicians }: { technicians: any[] }) {
           <div className="grid grid-cols-3 gap-4">
             <div>
               <label className={labelClass}>Date</label>
-              <input type="date" value={form.scheduled_date}
+              <input type="date" value={form.scheduled_date as string}
                 onChange={e => set("scheduled_date", e.target.value)} className={inputClass} />
             </div>
             <div>
               <label className={labelClass}>Time</label>
-              <input type="time" value={form.scheduled_time}
+              <input type="time" value={form.scheduled_time as string}
                 onChange={e => set("scheduled_time", e.target.value)} className={inputClass} />
             </div>
             <div>
               <label className={labelClass}>Duration</label>
-              <select value={form.duration} onChange={e => set("duration", e.target.value)} className={inputClass}>
+              <select value={form.duration as string} onChange={e => set("duration", e.target.value)} className={inputClass}>
                 <option value="30">30 min</option>
                 <option value="60">1 hour</option>
                 <option value="90">1.5 hours</option>
@@ -303,9 +303,39 @@ export default function NewJobClient({ technicians }: { technicians: any[] }) {
           </div>
         </div>
 
+        {/* Amount to collect */}
+        <div className="bg-white rounded-xl border border-slate-200 shadow-sm p-5 space-y-4">
+          <h2 className="font-semibold text-slate-700 text-sm uppercase tracking-wide">Payment</h2>
+          <div className="grid grid-cols-2 gap-4">
+            <div>
+              <label className={labelClass}>Amount to Collect ($)</label>
+              <div className="relative">
+                <span className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-sm">$</span>
+                <input type="number" step="0.01" min="0"
+                  value={form.amount_to_collect as string}
+                  onChange={e => set("amount_to_collect", e.target.value)}
+                  className="w-full pl-7 pr-3 py-2.5 rounded-lg border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white"
+                  placeholder="0.00" />
+              </div>
+            </div>
+            <div className="flex items-end">
+              <label className="flex items-center gap-3 cursor-pointer">
+                <div
+                  onClick={() => set("amount_collected", !form.amount_collected)}
+                  className={"w-12 h-6 rounded-full transition-colors relative cursor-pointer " + (form.amount_collected ? "bg-green-500" : "bg-slate-200")}>
+                  <div className={"w-5 h-5 bg-white rounded-full absolute top-0.5 transition-transform shadow-sm " + (form.amount_collected ? "translate-x-6" : "translate-x-0.5")}></div>
+                </div>
+                <span className="text-sm font-medium text-slate-700">
+                  {form.amount_collected ? "✓ Collected" : "Not collected"}
+                </span>
+              </label>
+            </div>
+          </div>
+        </div>
+
         <div className="bg-white rounded-xl border border-slate-200 shadow-sm p-5">
           <h2 className="font-semibold text-slate-700 text-sm uppercase tracking-wide mb-4">Notes</h2>
-          <textarea value={form.office_notes} onChange={e => set("office_notes", e.target.value)}
+          <textarea value={form.office_notes as string} onChange={e => set("office_notes", e.target.value)}
             className={inputClass} rows={3}
             placeholder="Gate code, access instructions, special notes..." />
         </div>

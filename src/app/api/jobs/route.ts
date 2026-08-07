@@ -84,6 +84,8 @@ export async function POST(request: NextRequest) {
       estimated_duration_min: parseInt(duration),
       office_notes: office_notes || null,
       technician_id: technician_id || null,
+      amount_to_collect: body.amount_to_collect || null,
+amount_collected: body.amount_collected || false,
     }).select("id,job_number").single()
 
     if (jobErr || !newJob) return NextResponse.json(

@@ -22,6 +22,7 @@
   sign_off_wood:       "Sign off on Wood Repairs",
   fume_bags_drop_off:  "Fume Bags Drop Off",
   alonso_personal_day: "Alonso Personal Day",
+  spiders:             "Spiders",
 }
 
 export const serviceEmojis: Record<string,string> = {
@@ -48,6 +49,7 @@ export const serviceEmojis: Record<string,string> = {
   sign_off_wood:       "✅",
   fume_bags_drop_off:  "🛍️",
   alonso_personal_day: "📅",
+  spiders:             "🕷️",
 }
 
 export const serviceColors: Record<string,string> = {
@@ -74,6 +76,7 @@ export const serviceColors: Record<string,string> = {
   sign_off_wood:       "#C2410C",
   fume_bags_drop_off:  "#854D0E",
   alonso_personal_day: "#0C4A6E",
+  spiders:             "#4A1942",
 }
 
 export const serviceColorsBg: Record<string,string> = {
@@ -100,4 +103,5 @@ export const serviceColorsBg: Record<string,string> = {
   sign_off_wood:       "bg-orange-100 border-orange-500 text-orange-900",
   fume_bags_drop_off:  "bg-amber-100 border-amber-700 text-amber-900",
   alonso_personal_day: "bg-sky-100 border-sky-600 text-sky-900",
+  spiders:             "bg-purple-100 border-purple-800 text-purple-900",
 }
