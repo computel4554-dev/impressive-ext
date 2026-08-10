@@ -40,7 +40,7 @@ export default function NewJobClient({ technicians }: { technicians: any[] }) {
   const suggestionsRef = useRef<HTMLDivElement>(null)
 
   const [form, setForm] = useState({
-    customer_name: "", address: "", city: "Ontario", state: "CA", zip: "", email: "", phone: "",
+    customer_name: "", address: "", city: "", state: "CA", zip: "", email: "", phone: "",
     scheduled_date: "", scheduled_time: "", duration: "60", priority: "normal",
     office_notes: "", technician_id: "", amount_to_collect: "",
   })

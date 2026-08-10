@@ -62,7 +62,7 @@ export async function POST(request: NextRequest) {
         .insert({
           customer_id: customerId,
           address: address.trim(),
-          city: city || "Ontario",
+          city: city || "",
           state: state || "CA",
           zip: zip || "",
           is_primary: true,
