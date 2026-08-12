@@ -10,6 +10,7 @@ const statusColor: Record<string,string> = {
   completed:   "bg-green-100 text-green-700",
   pending:     "bg-yellow-100 text-yellow-700",
   rescheduled: "bg-purple-100 text-purple-700",
+  customer_no_show: "bg-rose-100 text-rose-700",
 }
 
 const serviceLabels: Record<string,string> = {

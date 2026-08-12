@@ -29,16 +29,18 @@ const serviceTypes = [
   { value: "sign_off_wood",       label: "Sign off Wood",       color: "#C2410C" },
   { value: "fume_bags_drop_off",  label: "Fume Bags Drop Off",  color: "#854D0E" },
   { value: "alonso_personal_day", label: "Alonso Personal Day", color: "#0C4A6E" },
+  { value: "spiders",             label: "Spiders",             color: "#4A1942" },
 ]
 
 const statusOptions = [
-  { value: "pending",        label: "Pending",        color: "bg-yellow-100 text-yellow-800 border-yellow-300" },
-  { value: "scheduled",      label: "Scheduled",      color: "bg-blue-100 text-blue-800 border-blue-300" },
-  { value: "in_progress",    label: "In Progress",    color: "bg-indigo-100 text-indigo-800 border-indigo-300" },
-  { value: "completed",      label: "Completed",      color: "bg-green-100 text-green-800 border-green-300" },
-  { value: "cancelled",      label: "Cancelled",      color: "bg-red-100 text-red-800 border-red-300" },
-  { value: "needs_followup", label: "Needs Follow-up",color: "bg-orange-100 text-orange-800 border-orange-300" },
-  { value: "rescheduled",    label: "Rescheduled",    color: "bg-purple-100 text-purple-800 border-purple-300" },
+  { value: "pending",           label: "Pending",           color: "bg-yellow-100 text-yellow-800 border-yellow-300" },
+  { value: "scheduled",         label: "Scheduled",         color: "bg-blue-100 text-blue-800 border-blue-300" },
+  { value: "in_progress",       label: "In Progress",       color: "bg-indigo-100 text-indigo-800 border-indigo-300" },
+  { value: "completed",         label: "Completed",         color: "bg-green-100 text-green-800 border-green-300" },
+  { value: "cancelled",         label: "Cancelled",         color: "bg-red-100 text-red-800 border-red-300" },
+  { value: "needs_followup",    label: "Needs Follow-up",   color: "bg-orange-100 text-orange-800 border-orange-300" },
+  { value: "rescheduled",       label: "Rescheduled",       color: "bg-purple-100 text-purple-800 border-purple-300" },
+  { value: "customer_no_show",  label: "Customer No Show",  color: "bg-rose-100 text-rose-800 border-rose-300" },
 ]
 
 function getLocalDate(isoString: string) {
@@ -106,10 +108,8 @@ export default function JobDetailClient({ job, technicians }: { job: any, techni
     try {
       let scheduledAt = job.scheduled_at
       if (schedDate && schedTime) {
-        // Browser handles timezone automatically — no manual offset needed
         scheduledAt = new Date(schedDate + "T" + schedTime + ":00").toISOString()
       }
-
       const res = await fetch("/api/jobs/" + job.id, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
@@ -240,8 +240,7 @@ export default function JobDetailClient({ job, technicians }: { job: any, techni
             {serviceTypes.map(s => {
               const isSelected = selectedServices.includes(s.value)
               return (
-                <button key={s.value} type="button"
-                  onClick={() => toggleService(s.value)}
+                <button key={s.value} type="button" onClick={() => toggleService(s.value)}
                   className="flex items-center gap-2 px-3 py-2 rounded-lg border text-left transition-all"
                   style={{
                     borderColor: isSelected ? s.color : "#e2e8f0",
@@ -265,8 +264,7 @@ export default function JobDetailClient({ job, technicians }: { job: any, techni
                   <span key={sv} className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-semibold text-white"
                     style={{ background: s.color }}>
                     {s.label}
-                    <button type="button" onClick={() => toggleService(sv)}
-                      className="ml-0.5 opacity-70 hover:opacity-100">×</button>
+                    <button type="button" onClick={() => toggleService(sv)} className="ml-0.5 opacity-70 hover:opacity-100">×</button>
                   </span>
                 ) : null
               })}
@@ -277,13 +275,11 @@ export default function JobDetailClient({ job, technicians }: { job: any, techni
         <div className="grid grid-cols-3 gap-4">
           <div>
             <label className={labelClass}>Date</label>
-            <input type="date" value={schedDate}
-              onChange={e => setSchedDate(e.target.value)} className={inputClass} />
+            <input type="date" value={schedDate} onChange={e => setSchedDate(e.target.value)} className={inputClass} />
           </div>
           <div>
             <label className={labelClass}>Time</label>
-            <input type="time" value={schedTime}
-              onChange={e => setSchedTime(e.target.value)} className={inputClass} />
+            <input type="time" value={schedTime} onChange={e => setSchedTime(e.target.value)} className={inputClass} />
           </div>
           <div>
             <label className={labelClass}>Duration</label>

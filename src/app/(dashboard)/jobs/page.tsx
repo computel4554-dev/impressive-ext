@@ -11,6 +11,7 @@ const statusColor: Record<string,string> = {
   new:         "bg-slate-100 text-slate-500",
   cancelled:   "bg-slate-100 text-slate-400",
   rescheduled: "bg-purple-100 text-purple-700",
+  customer_no_show: "bg-rose-100 text-rose-700",
   needs_followup: "bg-orange-100 text-orange-700",
 }
 
