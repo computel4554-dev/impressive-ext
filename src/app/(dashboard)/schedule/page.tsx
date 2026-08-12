@@ -53,6 +53,59 @@ function formatDayLabel(pacificDateStr: string) {
   })
 }
 
+// Google Calendar-style overlap layout
+function layoutEvents(events: any[]) {
+  if (events.length === 0) return []
+  
+  const sorted = [...events].sort((a, b) => 
+    new Date(a.scheduled_at).getTime() - new Date(b.scheduled_at).getTime()
+  )
+
+  // Assign columns to overlapping events
+  const columns: any[][] = []
+  const eventLayouts: { event: any, col: number, totalCols: number }[] = []
+
+  for (const event of sorted) {
+    const startMin = getLocalHour(event.scheduled_at) * 60 + getLocalMinute(event.scheduled_at)
+    const endMin = startMin + (event.estimated_duration_min || 60)
+
+    // Find first column where event doesn't overlap
+    let placed = false
+    for (let col = 0; col < columns.length; col++) {
+      const lastInCol = columns[col][columns[col].length - 1]
+      const lastStart = getLocalHour(lastInCol.scheduled_at) * 60 + getLocalMinute(lastInCol.scheduled_at)
+      const lastEnd = lastStart + (lastInCol.estimated_duration_min || 60)
+      if (startMin >= lastEnd) {
+        columns[col].push(event)
+        eventLayouts.push({ event, col, totalCols: 0 })
+        placed = true
+        break
+      }
+    }
+    if (!placed) {
+      columns.push([event])
+      eventLayouts.push({ event, col: columns.length - 1, totalCols: 0 })
+    }
+  }
+
+  // Calculate total overlapping columns for each event
+  return eventLayouts.map(layout => {
+    const startMin = getLocalHour(layout.event.scheduled_at) * 60 + getLocalMinute(layout.event.scheduled_at)
+    const endMin = startMin + (layout.event.estimated_duration_min || 60)
+    
+    // Count how many columns overlap with this event's time range
+    let maxCol = layout.col
+    for (const other of eventLayouts) {
+      const otherStart = getLocalHour(other.event.scheduled_at) * 60 + getLocalMinute(other.event.scheduled_at)
+      const otherEnd = otherStart + (other.event.estimated_duration_min || 60)
+      if (otherStart < endMin && otherEnd > startMin) {
+        maxCol = Math.max(maxCol, other.col)
+      }
+    }
+    return { ...layout, totalCols: maxCol + 1 }
+  })
+}
+
 export default async function SchedulePage({
   searchParams,
 }: {
@@ -64,28 +117,22 @@ export default async function SchedulePage({
   const dayOffset = parseInt(searchParams.day || "0")
 
   const now = new Date()
-
-  // Today in Pacific
   const todayPacific = getPacificDateStr(now)
 
-  // Target day for day view (with offset)
   const targetDate = new Date(now)
   targetDate.setDate(targetDate.getDate() + dayOffset)
   const targetPacific = getPacificDateStr(targetDate)
   const { start: dayStart, end: dayEnd } = getPacificDayBounds(targetPacific, now)
 
-  // Current Pacific hour/minute for time line
   const nowPTHour = getLocalHour(now.toISOString())
   const nowPTMinute = parseInt(now.toLocaleTimeString("en-US", {
     timeZone: TZ, minute: "2-digit", hour12: false
   }))
   const nowTop = ((nowPTHour - START_HOUR) * CELL_HEIGHT) + (nowPTMinute / 60 * CELL_HEIGHT)
 
-  // Pacific day of week
   const ptDayName = now.toLocaleDateString("en-US", { timeZone: TZ, weekday: "short" })
   const ptDayOfWeek = ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"].indexOf(ptDayName)
 
-  // Week bounds
   const { start: weekStartBase } = getPacificDayBounds(todayPacific, now)
   const weekStartPacific = new Date(weekStartBase)
   weekStartPacific.setDate(weekStartPacific.getDate() - ptDayOfWeek + weekOffset * 7)
@@ -114,6 +161,9 @@ export default async function SchedulePage({
   const isCurrentWeek = weekOffset === 0
   const prevWeek = weekOffset - 1
   const nextWeek = weekOffset + 1
+  const prevDay = dayOffset - 1
+  const nextDay = dayOffset + 1
+  const isToday = targetPacific === todayPacific
 
   const ws = new Date(weekStartPacific)
   const we = new Date(weekStartPacific)
@@ -122,14 +172,7 @@ export default async function SchedulePage({
     ? `${MONTHS[ws.getMonth()]} ${ws.getDate()} – ${we.getDate()}, ${we.getFullYear()}`
     : `${MONTHS[ws.getMonth()]} ${ws.getDate()} – ${MONTHS[we.getMonth()]} ${we.getDate()}, ${we.getFullYear()}`
 
-  const dayJobs = list.filter(j => j.scheduled_at && isSameDay(j.scheduled_at, targetPacific))
-    .sort((a, b) => new Date(a.scheduled_at).getTime() - new Date(b.scheduled_at).getTime())
-
-  const prevDay = dayOffset - 1
-  const nextDay = dayOffset + 1
-  const isToday = targetPacific === todayPacific
-
-  function JobBlock({ job, fullWidth = false }: { job: any, fullWidth?: boolean }) {
+  function renderJobEvent(job: any, col: number, totalCols: number, fullWidth = false) {
     const isAllDay = (job.estimated_duration_min || 60) >= ALL_DAY_THRESHOLD
     if (isAllDay) return null
 
@@ -143,10 +186,20 @@ export default async function SchedulePage({
       ? job.service_types.slice(0, 2).map((s: string) => serviceEmojis[s] || "").join("")
       : (serviceEmojis[job.service_type] || "📋")
 
+    const widthPct = fullWidth ? 100 : (100 / totalCols)
+    const leftPct = fullWidth ? 0 : (col * widthPct)
+    const GAP = 2
+
     return (
-      <a href={"/jobs/" + job.id}
+      <a key={job.id} href={"/jobs/" + job.id}
         className="absolute rounded-md px-1.5 py-0.5 text-white overflow-hidden hover:opacity-90 transition-opacity cursor-pointer z-10"
-        style={{ top, height, left: fullWidth ? 4 : 2, right: fullWidth ? 4 : 2, background: color }}>
+        style={{
+          top,
+          height,
+          left: fullWidth ? GAP : `calc(${leftPct}% + ${GAP}px)`,
+          width: fullWidth ? `calc(100% - ${GAP * 2}px)` : `calc(${widthPct}% - ${GAP * 2}px)`,
+          background: color,
+        }}>
         <p className="text-xs font-bold leading-tight truncate">
           {emoji} {(job.customers as any)?.name || "Unknown"}
         </p>
@@ -177,6 +230,11 @@ export default async function SchedulePage({
     )
   }
 
+  const dayJobsRaw = list.filter(j => j.scheduled_at && isSameDay(j.scheduled_at, targetPacific))
+  const dayJobsAllDay = dayJobsRaw.filter(j => (j.estimated_duration_min || 60) >= ALL_DAY_THRESHOLD)
+  const dayJobsTimed = dayJobsRaw.filter(j => (j.estimated_duration_min || 60) < ALL_DAY_THRESHOLD)
+  const dayJobsLayout = layoutEvents(dayJobsTimed)
+
   return (
     <div className="flex flex-col h-screen overflow-hidden bg-white">
       {/* Toolbar */}
@@ -186,20 +244,16 @@ export default async function SchedulePage({
           style={{ background: "#1A56E8" }}>
           + New Job
         </a>
-
         <a href="?view=day&day=0"
           className={"px-4 py-2 rounded-lg border text-sm font-semibold transition-colors " + (viewMode === "day" && isToday ? "text-white border-blue-600" : "bg-white text-slate-700 border-slate-300 hover:bg-slate-50")}
           style={{ background: viewMode === "day" && isToday ? "#1A56E8" : undefined }}>
           Today
         </a>
-
         <a href="?view=week&week=0"
           className={"px-4 py-2 rounded-lg border text-sm font-semibold transition-colors " + (viewMode === "week" ? "text-white border-blue-600" : "bg-white text-slate-700 border-slate-300 hover:bg-slate-50")}
           style={{ background: viewMode === "week" ? "#1A56E8" : undefined }}>
           Week
         </a>
-
-        {/* Navigation arrows */}
         <div className="flex items-center gap-1">
           {viewMode === "day" ? (
             <>
@@ -217,14 +271,12 @@ export default async function SchedulePage({
             </>
           )}
         </div>
-
         <h2 className="text-base font-semibold text-slate-800">
           {viewMode === "day" ? formatDayLabel(targetPacific) : rangeLabel}
         </h2>
-
         <div className="ml-auto text-sm text-slate-400">
           {viewMode === "day"
-            ? `${dayJobs.length} job${dayJobs.length !== 1 ? "s" : ""}`
+            ? `${dayJobsRaw.length} job${dayJobsRaw.length !== 1 ? "s" : ""}`
             : `${list.length} job${list.length !== 1 ? "s" : ""} this week`}
         </div>
       </div>
@@ -252,12 +304,10 @@ export default async function SchedulePage({
               </div>
             </div>
 
-            {dayJobs.filter(j => (j.estimated_duration_min || 60) >= ALL_DAY_THRESHOLD).length > 0 && (
+            {dayJobsAllDay.length > 0 && (
               <div className="border-b border-slate-200 bg-slate-50 px-2 py-1.5">
                 <p className="text-xs text-slate-400 mb-1">All day</p>
-                {dayJobs.filter(j => (j.estimated_duration_min || 60) >= ALL_DAY_THRESHOLD).map(job => (
-                  <AllDayBlock key={job.id} job={job} />
-                ))}
+                {dayJobsAllDay.map(job => <AllDayBlock key={job.id} job={job} />)}
               </div>
             )}
 
@@ -271,10 +321,12 @@ export default async function SchedulePage({
                   <div className="flex-1 h-0.5 bg-red-500"></div>
                 </div>
               )}
-              {dayJobs.map(job => <JobBlock key={job.id} job={job} fullWidth={true} />)}
+              {dayJobsLayout.map(({ event, col, totalCols }) =>
+                renderJobEvent(event, col, totalCols, true)
+              )}
             </div>
 
-            {dayJobs.length === 0 && (
+            {dayJobsRaw.length === 0 && (
               <div className="flex flex-col items-center justify-center py-20 text-slate-300">
                 <p className="text-lg font-semibold">No jobs scheduled</p>
                 <a href="/jobs/new" className="mt-3 text-sm font-semibold text-blue-600">+ Schedule a job</a>
@@ -300,23 +352,22 @@ export default async function SchedulePage({
           <div className="flex-1 overflow-auto">
             <div className="flex min-w-0" style={{ minWidth: 600 }}>
               {days.map((dayStr, i) => {
-                const isToday = dayStr === todayPacific
-                const dayJobs = list
-                  .filter(j => j.scheduled_at && isSameDay(j.scheduled_at, dayStr))
-                  .sort((a, b) => new Date(a.scheduled_at).getTime() - new Date(b.scheduled_at).getTime())
-                const allDayJobs = dayJobs.filter(j => (j.estimated_duration_min || 60) >= ALL_DAY_THRESHOLD)
-                const timedJobs = dayJobs.filter(j => (j.estimated_duration_min || 60) < ALL_DAY_THRESHOLD)
+                const isDayToday = dayStr === todayPacific
+                const rawJobs = list.filter(j => j.scheduled_at && isSameDay(j.scheduled_at, dayStr))
+                const allDayJobs = rawJobs.filter(j => (j.estimated_duration_min || 60) >= ALL_DAY_THRESHOLD)
+                const timedJobs = rawJobs.filter(j => (j.estimated_duration_min || 60) < ALL_DAY_THRESHOLD)
+                const layouted = layoutEvents(timedJobs)
                 const dayNum = parseInt(dayStr.split("-")[2])
                 const dayName = DAYS_SHORT[new Date(dayStr + "T12:00:00Z").getUTCDay()]
 
                 return (
                   <div key={i} className="flex-1 min-w-0 border-r border-slate-200 last:border-0">
                     <a href={"?view=day&day=" + (i - ptDayOfWeek + weekOffset * 7)}
-                      className={"h-12 border-b border-slate-200 flex flex-col items-center justify-center sticky top-0 z-10 cursor-pointer hover:bg-slate-50 transition-colors " + (isToday ? "bg-blue-50" : "bg-white")}>
-                      <p className={"text-xs font-semibold uppercase tracking-wide " + (isToday ? "text-blue-600" : "text-slate-400")}>
+                      className={"h-12 border-b border-slate-200 flex flex-col items-center justify-center sticky top-0 z-10 cursor-pointer hover:bg-slate-50 transition-colors " + (isDayToday ? "bg-blue-50" : "bg-white")}>
+                      <p className={"text-xs font-semibold uppercase tracking-wide " + (isDayToday ? "text-blue-600" : "text-slate-400")}>
                         {dayName}
                       </p>
-                      <div className={"w-7 h-7 rounded-full flex items-center justify-center text-sm font-bold " + (isToday ? "bg-blue-600 text-white" : "text-slate-700")}>
+                      <div className={"w-7 h-7 rounded-full flex items-center justify-center text-sm font-bold " + (isDayToday ? "bg-blue-600 text-white" : "text-slate-700")}>
                         {dayNum}
                       </div>
                     </a>
@@ -331,13 +382,15 @@ export default async function SchedulePage({
                       {HOURS.map(h => (
                         <div key={h} className="border-b border-slate-100" style={{ height: CELL_HEIGHT }}></div>
                       ))}
-                      {isToday && isCurrentWeek && nowPTHour >= START_HOUR && nowPTHour <= END_HOUR && (
+                      {isDayToday && isCurrentWeek && nowPTHour >= START_HOUR && nowPTHour <= END_HOUR && (
                         <div className="absolute left-0 right-0 z-20 flex items-center pointer-events-none" style={{ top: nowTop }}>
                           <div className="w-2.5 h-2.5 rounded-full bg-red-500 -ml-1.5 shrink-0"></div>
                           <div className="flex-1 h-0.5 bg-red-500"></div>
                         </div>
                       )}
-                      {timedJobs.map(job => <JobBlock key={job.id} job={job} />)}
+                      {layouted.map(({ event, col, totalCols }) =>
+                        renderJobEvent(event, col, totalCols, false)
+                      )}
                     </div>
                   </div>
                 )
