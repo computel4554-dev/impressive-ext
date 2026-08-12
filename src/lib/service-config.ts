@@ -23,6 +23,8 @@
   fume_bags_drop_off:  "Fume Bags Drop Off",
   alonso_personal_day: "Alonso Personal Day",
   spiders:             "Spiders",
+  rodent_follow_up:    "Rodent Follow Up",
+  under_contract_pm:   "Under Contract PM",
 }
 
 export const serviceEmojis: Record<string,string> = {
@@ -50,6 +52,8 @@ export const serviceEmojis: Record<string,string> = {
   fume_bags_drop_off:  "🛍️",
   alonso_personal_day: "📅",
   spiders:             "🕷️",
+  rodent_follow_up:    "🐭",
+  under_contract_pm:   "🏢",
 }
 
 export const serviceColors: Record<string,string> = {
@@ -77,6 +81,8 @@ export const serviceColors: Record<string,string> = {
   fume_bags_drop_off:  "#854D0E",
   alonso_personal_day: "#0C4A6E",
   spiders:             "#4A1942",
+  rodent_follow_up:    "#78350F",
+  under_contract_pm:   "#0F766E",
 }
 
 export const serviceColorsBg: Record<string,string> = {
@@ -104,4 +110,6 @@ export const serviceColorsBg: Record<string,string> = {
   fume_bags_drop_off:  "bg-amber-100 border-amber-700 text-amber-900",
   alonso_personal_day: "bg-sky-100 border-sky-600 text-sky-900",
   spiders:             "bg-purple-100 border-purple-800 text-purple-900",
+  rodent_follow_up:    "bg-amber-100 border-amber-700 text-amber-900",
+  under_contract_pm:   "bg-teal-100 border-teal-600 text-teal-900",
 }

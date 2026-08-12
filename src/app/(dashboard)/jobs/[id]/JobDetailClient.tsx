@@ -30,6 +30,8 @@ const serviceTypes = [
   { value: "fume_bags_drop_off",  label: "Fume Bags Drop Off",  color: "#854D0E" },
   { value: "alonso_personal_day", label: "Alonso Personal Day", color: "#0C4A6E" },
   { value: "spiders",             label: "Spiders",             color: "#4A1942" },
+  { value: "rodent_follow_up",  label: "Rodent Follow Up",   color: "#78350F" },
+  { value: "under_contract_pm", label: "Under Contract PM",  color: "#0F766E" },
 ]
 
 const statusOptions = [

@@ -138,7 +138,55 @@ amount_collected: body.amount_collected || false,
         await supabase.from("jobs").update({ gcal_event_id: gcalEventId }).eq("id", newJob.id)
       }
     }
+  // Auto-schedule follow-up jobs for special services
+if (finalServiceTypes.includes("rodent_follow_up")) {
+  // Create 3 additional weekly follow-ups (week 2, 3, 4)
+  for (let week = 1; week <= 3; week++) {
+    if (scheduled_at) {
+      const followUpDate = new Date(scheduled_at)
+      followUpDate.setDate(followUpDate.getDate() + (week * 7))
+      await supabase.from("jobs").insert({
+        customer_id: customerId,
+        property_id: propertyId,
+        service_type: "rodent_follow_up",
+        service_types: ["rodent_follow_up"],
+        status: "scheduled",
+        priority: "normal",
+        scheduled_at: followUpDate.toISOString(),
+        estimated_duration_min: parseInt(duration),
+        office_notes: `Auto follow-up visit ${week + 1} of 4 (Rodent Follow Up program)`,
+        technician_id: technician_id || null,
+      })
+    }
+  }
+}
 
+if (finalServiceTypes.includes("under_contract_pm")) {
+  // Create monthly Wednesday jobs indefinitely (12 months as default batch)
+  if (scheduled_at) {
+    const startDate = new Date(scheduled_at)
+    for (let month = 1; month <= 12; month++) {
+      const nextDate = new Date(startDate)
+      nextDate.setMonth(nextDate.getMonth() + month)
+      // Move to next Wednesday if not already Wednesday
+      const dayOfWeek = nextDate.getDay()
+      const daysToWed = (3 - dayOfWeek + 7) % 7
+      nextDate.setDate(nextDate.getDate() + daysToWed)
+      await supabase.from("jobs").insert({
+        customer_id: customerId,
+        property_id: propertyId,
+        service_type: "under_contract_pm",
+        service_types: ["under_contract_pm"],
+        status: "scheduled",
+        priority: "normal",
+        scheduled_at: nextDate.toISOString(),
+        estimated_duration_min: parseInt(duration),
+        office_notes: `Under Contract PM - Monthly visit ${month + 1}`,
+        technician_id: technician_id || null,
+      })
+    }
+  }
+}
     return NextResponse.json({ success: true })
   } catch (err: any) {
     return NextResponse.json({ error: err.message }, { status: 500 })
