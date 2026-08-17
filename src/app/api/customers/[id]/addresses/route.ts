@@ -56,7 +56,22 @@ export async function POST(request: NextRequest, { params }: { params: { id: str
 export async function DELETE(request: NextRequest, { params }: { params: { id: string } }) {
   try {
     const supabase = createAdminClient()
-    const { propertyId } = await request.json()
+    const url = new URL(request.url)
+    const propertyId = url.searchParams.get("propertyId")
+    
+    if (!propertyId) {
+      const body = await request.json()
+      const id = body.propertyId
+      if (!id) return NextResponse.json({ error: "propertyId required" }, { status: 400 })
+      const { error } = await supabase
+        .from("customer_properties")
+        .delete()
+        .eq("id", id)
+        .eq("customer_id", params.id)
+      if (error) return NextResponse.json({ error: error.message }, { status: 500 })
+      return NextResponse.json({ success: true })
+    }
+
     const { error } = await supabase
       .from("customer_properties")
       .delete()

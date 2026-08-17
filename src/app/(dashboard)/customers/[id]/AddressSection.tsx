@@ -58,18 +58,17 @@ export function AddressSection({ customerId }: { customerId: string }) {
   }
 
   async function handleDelete(propertyId: string) {
-    setDeleting(propertyId)
-    try {
-      await fetch(`/api/customers/${customerId}/addresses`, {
-        method: "DELETE",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ propertyId }),
-      })
-      setProperties(prev => prev.filter(p => p.id !== propertyId))
-    } finally {
-      setDeleting(null)
-    }
+  setDeleting(propertyId)
+  try {
+    const res = await fetch(`/api/customers/${customerId}/addresses?propertyId=${propertyId}`, {
+      method: "DELETE",
+    })
+    if (!res.ok) throw new Error("Failed")
+    setProperties(prev => prev.filter(p => p.id !== propertyId))
+  } finally {
+    setDeleting(null)
   }
+}
 
   const inputClass = "w-full px-3 py-2 rounded-lg border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white"
 
