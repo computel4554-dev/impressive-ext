@@ -7,11 +7,12 @@ export async function POST(request: NextRequest) {
   try {
     const supabase = createAdminClient()
     const body = await request.json()
-    const {
-      customer_name, phone, email, address, city, state, zip,
-      service_type, service_types, scheduled_at,
-      duration, priority, office_notes, technician_id, existing_customer_id
-    } = body
+   const {
+  customer_name, phone, email, address, city, state, zip,
+  service_type, service_types, scheduled_at,
+  duration, priority, office_notes, technician_id, 
+  existing_customer_id, existing_property_id
+  } = body
 
     const finalServiceType = service_type || "pest_control"
     const finalServiceTypes = service_types?.length > 0 ? service_types : [finalServiceType]
@@ -55,8 +56,8 @@ export async function POST(request: NextRequest) {
     }
 
     // 2. Create property if address provided
-    let propertyId: string | null = null
-    if (address?.trim()) {
+    let propertyId: string | null = existing_property_id || null
+if (!propertyId && address?.trim()) {
       const { data: prop } = await supabase
         .from("customer_properties")
         .insert({

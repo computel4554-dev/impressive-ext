@@ -27,8 +27,8 @@ const serviceTypes = [
   { value: "fume_bags_drop_off",  label: "Fume Bags Drop Off",  color: "#854D0E" },
   { value: "alonso_personal_day", label: "Alonso Personal Day", color: "#0C4A6E" },
   { value: "spiders",             label: "Spiders",             color: "#4A1942" },
-  { value: "rodent_follow_up",  label: "Rodent Follow Up",   color: "#78350F" },
-  { value: "under_contract_pm", label: "Under Contract PM",  color: "#0F766E" },
+  { value: "rodent_follow_up",    label: "Rodent Follow Up",    color: "#78350F" },
+  { value: "under_contract_pm",   label: "Under Contract PM",   color: "#0F766E" },
 ]
 
 export default function NewJobClient({ technicians }: { technicians: any[] }) {
@@ -39,6 +39,8 @@ export default function NewJobClient({ technicians }: { technicians: any[] }) {
   const [showSuggestions, setShowSuggestions] = useState(false)
   const [selectedCustomerId, setSelectedCustomerId] = useState<string | null>(null)
   const [selectedServices, setSelectedServices] = useState<string[]>(["pest_control"])
+  const [customerAddresses, setCustomerAddresses] = useState<any[]>([])
+  const [selectedPropertyId, setSelectedPropertyId] = useState<string>("")
   const suggestionsRef = useRef<HTMLDivElement>(null)
 
   const [form, setForm] = useState({
@@ -75,19 +77,38 @@ export default function NewJobClient({ technicians }: { technicians: any[] }) {
     return () => clearTimeout(timer)
   }, [form.customer_name])
 
-  function selectCustomer(customer: any) {
+  async function selectCustomer(customer: any) {
     setSelectedCustomerId(customer.id)
     set("customer_name", customer.name)
     if (customer.phone_primary) set("phone", customer.phone_primary)
     if (customer.email) set("email", customer.email)
-    if (customer.properties && customer.properties[0]) {
-      const p = customer.properties[0]
-      if (p.address) set("address", p.address)
-      if (p.city) set("city", p.city)
-      if (p.zip) set("zip", p.zip)
-    }
     setShowSuggestions(false)
     setSuggestions([])
+
+    // Load all addresses for this customer
+    const res = await fetch("/api/customers/" + customer.id + "/addresses")
+    const data = await res.json()
+    const addresses = data.properties || []
+    setCustomerAddresses(addresses)
+
+    // Auto-select primary address
+    const primary = addresses.find((a: any) => a.is_primary) || addresses[0]
+    if (primary) {
+      setSelectedPropertyId(primary.id)
+      set("address", primary.address)
+      set("city", primary.city || "")
+      set("zip", primary.zip || "")
+    }
+  }
+
+  function handleAddressSelect(propertyId: string) {
+    setSelectedPropertyId(propertyId)
+    const prop = customerAddresses.find((a: any) => a.id === propertyId)
+    if (prop) {
+      set("address", prop.address)
+      set("city", prop.city || "")
+      set("zip", prop.zip || "")
+    }
   }
 
   async function handleSubmit(e: React.FormEvent) {
@@ -112,6 +133,7 @@ export default function NewJobClient({ technicians }: { technicians: any[] }) {
           service_types: selectedServices,
           scheduled_at,
           existing_customer_id: selectedCustomerId,
+          existing_property_id: selectedPropertyId || null,
           amount_to_collect: form.amount_to_collect ? parseFloat(form.amount_to_collect) : null,
           amount_collected: false,
         }),
@@ -145,7 +167,7 @@ export default function NewJobClient({ technicians }: { technicians: any[] }) {
             <label className={labelClass}>Customer Name *</label>
             <div className="relative">
               <input type="text" required value={form.customer_name}
-                onChange={e => { set("customer_name", e.target.value); setSelectedCustomerId(null) }}
+                onChange={e => { set("customer_name", e.target.value); setSelectedCustomerId(null); setCustomerAddresses([]) }}
                 onFocus={() => suggestions.length > 0 && setShowSuggestions(true)}
                 className={inputClass} placeholder="Type to search existing customers..." />
               {showSuggestions && suggestions.length > 0 && (
@@ -170,6 +192,7 @@ export default function NewJobClient({ technicians }: { technicians: any[] }) {
               <p className="text-xs text-green-600 mt-1 font-semibold">✓ Existing customer selected</p>
             )}
           </div>
+
           <div className="grid grid-cols-2 gap-4">
             <div>
               <label className={labelClass}>Phone</label>
@@ -182,28 +205,46 @@ export default function NewJobClient({ technicians }: { technicians: any[] }) {
                 className={inputClass} placeholder="email@example.com" />
             </div>
           </div>
-          <div>
-            <label className={labelClass}>Address</label>
-            <input type="text" value={form.address} onChange={e => set("address", e.target.value)}
-              className={inputClass} placeholder="123 Main St" />
-          </div>
-          <div className="grid grid-cols-3 gap-4">
+
+          {/* Address — dropdown if multiple, manual if new customer */}
+          {customerAddresses.length > 1 ? (
             <div>
-              <label className={labelClass}>City</label>
-              <input type="text" value={form.city} onChange={e => set("city", e.target.value)}
-                className={inputClass} placeholder="Ontario" />
+              <label className={labelClass}>Select Address</label>
+              <select value={selectedPropertyId} onChange={e => handleAddressSelect(e.target.value)}
+                className={inputClass}>
+                {customerAddresses.map((a: any) => (
+                  <option key={a.id} value={a.id}>
+                    {a.address}{a.city ? ", " + a.city : ""}{a.is_primary ? " ★" : ""}
+                  </option>
+                ))}
+              </select>
             </div>
-            <div>
-              <label className={labelClass}>State</label>
-              <input type="text" value={form.state} onChange={e => set("state", e.target.value)}
-                className={inputClass} placeholder="CA" />
-            </div>
-            <div>
-              <label className={labelClass}>ZIP</label>
-              <input type="text" value={form.zip} onChange={e => set("zip", e.target.value)}
-                className={inputClass} placeholder="91762" />
-            </div>
-          </div>
+          ) : (
+            <>
+              <div>
+                <label className={labelClass}>Address</label>
+                <input type="text" value={form.address} onChange={e => set("address", e.target.value)}
+                  className={inputClass} placeholder="123 Main St" />
+              </div>
+              <div className="grid grid-cols-3 gap-4">
+                <div>
+                  <label className={labelClass}>City</label>
+                  <input type="text" value={form.city} onChange={e => set("city", e.target.value)}
+                    className={inputClass} placeholder="Ontario" />
+                </div>
+                <div>
+                  <label className={labelClass}>State</label>
+                  <input type="text" value={form.state} onChange={e => set("state", e.target.value)}
+                    className={inputClass} placeholder="CA" />
+                </div>
+                <div>
+                  <label className={labelClass}>ZIP</label>
+                  <input type="text" value={form.zip} onChange={e => set("zip", e.target.value)}
+                    className={inputClass} placeholder="91762" />
+                </div>
+              </div>
+            </>
+          )}
         </div>
 
         {/* Service */}
@@ -247,8 +288,7 @@ export default function NewJobClient({ technicians }: { technicians: any[] }) {
                     <span key={sv} className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-semibold text-white"
                       style={{ background: s.color }}>
                       {s.label}
-                      <button type="button" onClick={() => toggleService(sv)}
-                        className="ml-0.5 opacity-70 hover:opacity-100">×</button>
+                      <button type="button" onClick={() => toggleService(sv)} className="ml-0.5 opacity-70 hover:opacity-100">×</button>
                     </span>
                   ) : null
                 })}
@@ -306,7 +346,7 @@ export default function NewJobClient({ technicians }: { technicians: any[] }) {
           </div>
         </div>
 
-        {/* Payment — admin sets amount only, no collected toggle */}
+        {/* Payment */}
         <div className="bg-white rounded-xl border border-slate-200 shadow-sm p-5">
           <h2 className="font-semibold text-slate-700 text-sm uppercase tracking-wide mb-4">Payment</h2>
           <div>
