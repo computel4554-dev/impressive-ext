@@ -25,6 +25,8 @@
   spiders:             "Spiders",
   rodent_follow_up:    "Rodent Follow Up",
   under_contract_pm:   "Under Contract PM",
+  real_estate:         "Real Estate",
+  mariana_personal_reminder: "Mariana Personal reminder",
 }
 
 export const serviceEmojis: Record<string,string> = {
@@ -54,6 +56,8 @@ export const serviceEmojis: Record<string,string> = {
   spiders:             "🕷️",
   rodent_follow_up:    "🐭",
   under_contract_pm:   "🏢",
+  real_estate: "🏡",
+  mariana_personal_reminder: "📅",
 }
 
 export const serviceColors: Record<string,string> = {
@@ -83,6 +87,8 @@ export const serviceColors: Record<string,string> = {
   spiders:             "#4A1942",
   rodent_follow_up:    "#78350F",
   under_contract_pm:   "#0F766E",
+  real_estate: "#0369A1",
+  mariana_personal_reminder: "#BE185D",
 }
 
 export const serviceColorsBg: Record<string,string> = {
@@ -112,4 +118,6 @@ export const serviceColorsBg: Record<string,string> = {
   spiders:             "bg-purple-100 border-purple-800 text-purple-900",
   rodent_follow_up:    "bg-amber-100 border-amber-700 text-amber-900",
   under_contract_pm:   "bg-teal-100 border-teal-600 text-teal-900",
+  real_estate:         "bg-sky-100 border-sky-500 text-sky-900",
+  mariana_personal_reminder: "bg-pink-100 border-pink-500 text-pink-900",
 }

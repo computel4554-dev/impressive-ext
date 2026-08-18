@@ -3,32 +3,41 @@ import { useState, useEffect, useRef } from "react"
 import { useRouter } from "next/navigation"
 
 const serviceTypes = [
-  { value: "pest_control",        label: "Pest Control",        color: "#2563EB" },
-  { value: "termite_inspection",  label: "Termite Inspection",  color: "#16A34A" },
-  { value: "wood_repair",         label: "Wood Repair",         color: "#EA580C" },
-  { value: "respray",             label: "Respray",             color: "#7C3AED" },
-  { value: "roaches",             label: "Roaches",             color: "#0891B2" },
-  { value: "bees",                label: "Bees",                color: "#CA8A04" },
-  { value: "complaint",           label: "Complaint",           color: "#DC2626" },
-  { value: "property_management", label: "Property Management", color: "#6B7280" },
-  { value: "rodents",             label: "Rodents",             color: "#92400E" },
-  { value: "flea_treatment",      label: "Flea Treatment",      color: "#BE185D" },
-  { value: "rodent_inspection",   label: "Rodent Inspection",   color: "#78350F" },
-  { value: "rodent_exclusion",    label: "Rodent Exclusion",    color: "#A16207" },
-  { value: "wasp_removal",        label: "Wasp Removal",        color: "#F59E0B" },
-  { value: "bedbug_treatment",    label: "Bedbug Treatment",    color: "#1D4ED8" },
-  { value: "bedbug_inspection",   label: "Bedbug Inspection",   color: "#7E22CE" },
-  { value: "mosquito_control",    label: "Mosquito Control",    color: "#0D9488" },
-  { value: "ant_elimination",     label: "Ant Elimination",     color: "#B91C1C" },
-  { value: "fumigation",          label: "Fumigation",          color: "#475569" },
-  { value: "crew_work",           label: "Crew Work",           color: "#1E3A5F" },
-  { value: "local_treatment",     label: "Local Treatment",     color: "#166534" },
-  { value: "sign_off_wood",       label: "Sign off Wood",       color: "#C2410C" },
-  { value: "fume_bags_drop_off",  label: "Fume Bags Drop Off",  color: "#854D0E" },
-  { value: "alonso_personal_day", label: "Alonso Personal Day", color: "#0C4A6E" },
-  { value: "spiders",             label: "Spiders",             color: "#4A1942" },
-  { value: "rodent_follow_up",    label: "Rodent Follow Up",    color: "#78350F" },
-  { value: "under_contract_pm",   label: "Under Contract PM",   color: "#0F766E" },
+  { value: "pest_control",        label: "Pest Control",          color: "#2563EB" },
+  { value: "termite_inspection",  label: "Termite Inspection",    color: "#16A34A" },
+  { value: "wood_repair",         label: "Wood Repair",           color: "#EA580C" },
+  { value: "respray",             label: "Respray",               color: "#7C3AED" },
+  { value: "roaches",             label: "Roaches",               color: "#0891B2" },
+  { value: "bees",                label: "Bees",                  color: "#CA8A04" },
+  { value: "complaint",           label: "Complaint",             color: "#DC2626" },
+  { value: "property_management", label: "Property Management",   color: "#6B7280" },
+  { value: "rodents",             label: "Rodents",               color: "#92400E" },
+  { value: "flea_treatment",      label: "Flea Treatment",        color: "#BE185D" },
+  { value: "rodent_inspection",   label: "Rodent Inspection",     color: "#78350F" },
+  { value: "rodent_exclusion",    label: "Rodent Exclusion",      color: "#A16207" },
+  { value: "wasp_removal",        label: "Wasp Removal",          color: "#F59E0B" },
+  { value: "bedbug_treatment",    label: "Bedbug Treatment",      color: "#1D4ED8" },
+  { value: "bedbug_inspection",   label: "Bedbug Inspection",     color: "#7E22CE" },
+  { value: "mosquito_control",    label: "Mosquito Control",      color: "#0D9488" },
+  { value: "ant_elimination",     label: "Ant Elimination",       color: "#B91C1C" },
+  { value: "fumigation",          label: "Fumigation",            color: "#475569" },
+  { value: "crew_work",           label: "Crew Work",             color: "#1E3A5F" },
+  { value: "local_treatment",     label: "Local Treatment",       color: "#166534" },
+  { value: "sign_off_wood",       label: "Sign off Wood",         color: "#C2410C" },
+  { value: "fume_bags_drop_off",  label: "Fume Bags Drop Off",    color: "#854D0E" },
+  { value: "alonso_personal_day", label: "Alonso Personal Day",   color: "#0C4A6E" },
+  { value: "mariana_personal_day",label: "Mariana Personal Day",  color: "#BE185D" },
+  { value: "spiders",             label: "Spiders",               color: "#4A1942" },
+  { value: "rodent_follow_up",    label: "Rodent Follow Up",      color: "#78350F" },
+  { value: "under_contract_pm",   label: "Under Contract PM",     color: "#0F766E" },
+  { value: "real_estate",         label: "Real Estate",           color: "#0369A1" },
+]
+
+const realEstateSubtypes = [
+  { value: "seller",                 label: "Seller" },
+  { value: "buyer",                  label: "Buyer" },
+  { value: "agent",                  label: "Agent" },
+  { value: "transaction_coordinator",label: "Transaction Coordinator" },
 ]
 
 export default function NewJobClient({ technicians }: { technicians: any[] }) {
@@ -41,6 +50,7 @@ export default function NewJobClient({ technicians }: { technicians: any[] }) {
   const [selectedServices, setSelectedServices] = useState<string[]>(["pest_control"])
   const [customerAddresses, setCustomerAddresses] = useState<any[]>([])
   const [selectedPropertyId, setSelectedPropertyId] = useState<string>("")
+  const [serviceSubtype, setServiceSubtype] = useState("seller")
   const suggestionsRef = useRef<HTMLDivElement>(null)
 
   const [form, setForm] = useState({
@@ -63,11 +73,10 @@ export default function NewJobClient({ technicians }: { technicians: any[] }) {
     })
   }
 
+  const showSubtype = selectedServices.includes("real_estate")
+
   useEffect(() => {
-    if (form.customer_name.length < 2) {
-      setSuggestions([])
-      return
-    }
+    if (form.customer_name.length < 2) { setSuggestions([]); return }
     const timer = setTimeout(async () => {
       const res = await fetch("/api/customers/search?q=" + encodeURIComponent(form.customer_name))
       const data = await res.json()
@@ -84,14 +93,10 @@ export default function NewJobClient({ technicians }: { technicians: any[] }) {
     if (customer.email) set("email", customer.email)
     setShowSuggestions(false)
     setSuggestions([])
-
-    // Load all addresses for this customer
     const res = await fetch("/api/customers/" + customer.id + "/addresses")
     const data = await res.json()
     const addresses = data.properties || []
     setCustomerAddresses(addresses)
-
-    // Auto-select primary address
     const primary = addresses.find((a: any) => a.is_primary) || addresses[0]
     if (primary) {
       setSelectedPropertyId(primary.id)
@@ -113,10 +118,7 @@ export default function NewJobClient({ technicians }: { technicians: any[] }) {
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
-    if (selectedServices.length === 0) {
-      setError("Please select at least one service type")
-      return
-    }
+    if (selectedServices.length === 0) { setError("Please select at least one service type"); return }
     setLoading(true)
     setError("")
     try {
@@ -131,6 +133,7 @@ export default function NewJobClient({ technicians }: { technicians: any[] }) {
           ...form,
           service_type: selectedServices[0],
           service_types: selectedServices,
+          service_subtype: showSubtype ? serviceSubtype : null,
           scheduled_at,
           existing_customer_id: selectedCustomerId,
           existing_property_id: selectedPropertyId || null,
@@ -171,8 +174,7 @@ export default function NewJobClient({ technicians }: { technicians: any[] }) {
                 onFocus={() => suggestions.length > 0 && setShowSuggestions(true)}
                 className={inputClass} placeholder="Type to search existing customers..." />
               {showSuggestions && suggestions.length > 0 && (
-                <div ref={suggestionsRef}
-                  className="absolute z-10 w-full bg-white border border-slate-200 rounded-lg shadow-lg mt-1 max-h-48 overflow-y-auto">
+                <div ref={suggestionsRef} className="absolute z-10 w-full bg-white border border-slate-200 rounded-lg shadow-lg mt-1 max-h-48 overflow-y-auto">
                   {suggestions.map((c: any) => (
                     <button key={c.id} type="button" onClick={() => selectCustomer(c)}
                       className="w-full text-left px-4 py-3 hover:bg-blue-50 transition-colors border-b border-slate-50 last:border-0">
@@ -188,11 +190,8 @@ export default function NewJobClient({ technicians }: { technicians: any[] }) {
                 </div>
               )}
             </div>
-            {selectedCustomerId && (
-              <p className="text-xs text-green-600 mt-1 font-semibold">✓ Existing customer selected</p>
-            )}
+            {selectedCustomerId && <p className="text-xs text-green-600 mt-1 font-semibold">✓ Existing customer selected</p>}
           </div>
-
           <div className="grid grid-cols-2 gap-4">
             <div>
               <label className={labelClass}>Phone</label>
@@ -205,13 +204,10 @@ export default function NewJobClient({ technicians }: { technicians: any[] }) {
                 className={inputClass} placeholder="email@example.com" />
             </div>
           </div>
-
-          {/* Address — dropdown if multiple, manual if new customer */}
           {customerAddresses.length > 1 ? (
             <div>
               <label className={labelClass}>Select Address</label>
-              <select value={selectedPropertyId} onChange={e => handleAddressSelect(e.target.value)}
-                className={inputClass}>
+              <select value={selectedPropertyId} onChange={e => handleAddressSelect(e.target.value)} className={inputClass}>
                 {customerAddresses.map((a: any) => (
                   <option key={a.id} value={a.id}>
                     {a.address}{a.city ? ", " + a.city : ""}{a.is_primary ? " ★" : ""}
@@ -296,6 +292,25 @@ export default function NewJobClient({ technicians }: { technicians: any[] }) {
             )}
           </div>
 
+          {/* Real Estate subtype */}
+          {showSubtype && (
+            <div className="bg-sky-50 border border-sky-200 rounded-xl p-4">
+              <label className={labelClass}>Real Estate — Client Type</label>
+              <div className="grid grid-cols-2 gap-2">
+                {realEstateSubtypes.map(st => (
+                  <button key={st.value} type="button"
+                    onClick={() => setServiceSubtype(st.value)}
+                    className={"px-3 py-2 rounded-lg border text-sm font-semibold transition-all " +
+                      (serviceSubtype === st.value
+                        ? "bg-sky-600 text-white border-sky-600"
+                        : "bg-white text-slate-600 border-slate-200 hover:border-sky-300")}>
+                    {st.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+
           <div className="grid grid-cols-2 gap-4">
             <div>
               <label className={labelClass}>Priority</label>
@@ -319,13 +334,11 @@ export default function NewJobClient({ technicians }: { technicians: any[] }) {
           <div className="grid grid-cols-3 gap-4">
             <div>
               <label className={labelClass}>Date</label>
-              <input type="date" value={form.scheduled_date}
-                onChange={e => set("scheduled_date", e.target.value)} className={inputClass} />
+              <input type="date" value={form.scheduled_date} onChange={e => set("scheduled_date", e.target.value)} className={inputClass} />
             </div>
             <div>
               <label className={labelClass}>Time</label>
-              <input type="time" value={form.scheduled_time}
-                onChange={e => set("scheduled_time", e.target.value)} className={inputClass} />
+              <input type="time" value={form.scheduled_time} onChange={e => set("scheduled_time", e.target.value)} className={inputClass} />
             </div>
             <div>
               <label className={labelClass}>Duration</label>
@@ -353,8 +366,7 @@ export default function NewJobClient({ technicians }: { technicians: any[] }) {
             <label className={labelClass}>Amount to Collect ($)</label>
             <div className="relative max-w-xs">
               <span className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-sm font-semibold">$</span>
-              <input type="number" step="0.01" min="0"
-                value={form.amount_to_collect}
+              <input type="number" step="0.01" min="0" value={form.amount_to_collect}
                 onChange={e => set("amount_to_collect", e.target.value)}
                 className="w-full pl-7 pr-3 py-2.5 rounded-lg border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white"
                 placeholder="0.00" />
@@ -367,13 +379,10 @@ export default function NewJobClient({ technicians }: { technicians: any[] }) {
         <div className="bg-white rounded-xl border border-slate-200 shadow-sm p-5">
           <h2 className="font-semibold text-slate-700 text-sm uppercase tracking-wide mb-4">Notes</h2>
           <textarea value={form.office_notes} onChange={e => set("office_notes", e.target.value)}
-            className={inputClass} rows={3}
-            placeholder="Gate code, access instructions, special notes..." />
+            className={inputClass} rows={3} placeholder="Gate code, access instructions, special notes..." />
         </div>
 
-        {error && (
-          <div className="px-4 py-3 rounded-lg bg-red-50 border border-red-200 text-sm text-red-700">{error}</div>
-        )}
+        {error && <div className="px-4 py-3 rounded-lg bg-red-50 border border-red-200 text-sm text-red-700">{error}</div>}
 
         <div className="flex gap-3">
           <button type="button" onClick={() => router.back()}
