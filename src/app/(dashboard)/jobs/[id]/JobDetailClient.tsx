@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation"
 import { ArrowLeft, MapPin, Phone, Clock } from "lucide-react"
 import { PhotosSection } from "./PhotosSection"
 import { AdminPhotoUpload } from "./AdminPhotoUpload"
+import { MaterialsSection } from "./MaterialsSection"
 
 const serviceTypes = [
   { value: "pest_control",        label: "Pest Control",        color: "#2563EB" },
@@ -214,7 +215,8 @@ export default function JobDetailClient({ job, technicians }: { job: any, techni
 
       <PhotosSection jobId={job.id} />
       <AdminPhotoUpload jobId={job.id} />
-
+      
+      <MaterialsSection jobId={job.id} />
       <div className="bg-white rounded-xl border border-slate-200 shadow-sm p-5 space-y-4">
         <h2 className="text-xs font-bold text-slate-400 uppercase tracking-wide">Update Job</h2>
 
