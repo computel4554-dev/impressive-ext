@@ -32,6 +32,7 @@ const serviceTypes = [
   { value: "spiders",             label: "Spiders",             color: "#4A1942" },
   { value: "rodent_follow_up",  label: "Rodent Follow Up",   color: "#78350F" },
   { value: "under_contract_pm", label: "Under Contract PM",  color: "#0F766E" },
+  { value: "leah_personal_day", label: "Leah Personal Day", color: "#9333EA" },
 ]
 
 const statusOptions = [

@@ -31,6 +31,7 @@ const serviceTypes = [
   { value: "rodent_follow_up",    label: "Rodent Follow Up",      color: "#78350F" },
   { value: "under_contract_pm",   label: "Under Contract PM",     color: "#0F766E" },
   { value: "real_estate",         label: "Real Estate",           color: "#0369A1" },
+  { value: "leah_personal_day", label: "Leah Personal Day", color: "#9333EA" },
 ]
 
 const realEstateSubtypes = [

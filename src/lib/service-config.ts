@@ -27,6 +27,7 @@
   under_contract_pm:   "Under Contract PM",
   real_estate:         "Real Estate",
   mariana_personal_reminder: "Mariana Personal reminder",
+  leah_personal_day: "Leah Personal Day",
 }
 
 export const serviceEmojis: Record<string,string> = {
@@ -58,6 +59,7 @@ export const serviceEmojis: Record<string,string> = {
   under_contract_pm:   "🏢",
   real_estate: "🏡",
   mariana_personal_reminder: "📅",
+  leah_personal_day: "📅",
 }
 
 export const serviceColors: Record<string,string> = {
@@ -89,6 +91,7 @@ export const serviceColors: Record<string,string> = {
   under_contract_pm:   "#0F766E",
   real_estate: "#0369A1",
   mariana_personal_reminder: "#BE185D",
+  leah_personal_day: "#9333EA",
 }
 
 export const serviceColorsBg: Record<string,string> = {
@@ -120,4 +123,5 @@ export const serviceColorsBg: Record<string,string> = {
   under_contract_pm:   "bg-teal-100 border-teal-600 text-teal-900",
   real_estate:         "bg-sky-100 border-sky-500 text-sky-900",
   mariana_personal_reminder: "bg-pink-100 border-pink-500 text-pink-900",
+  leah_personal_day: "bg-purple-100 border-purple-500 text-purple-900",
 }
