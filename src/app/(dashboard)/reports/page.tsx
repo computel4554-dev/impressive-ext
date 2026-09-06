@@ -38,11 +38,9 @@ export default async function ReportsPage({
   const selectedTechnician = searchParams.technician || ""
   const selectedStatus = searchParams.status || ""
 
-  // Date range for selected month
   const startDate = new Date(selectedYear, selectedMonth - 1, 1)
   const endDate = new Date(selectedYear, selectedMonth, 0, 23, 59, 59)
 
-  // Build query
   let query = supabase
     .from("jobs")
     .select("id,job_number,status,service_type,scheduled_at,amount_to_collect,amount_collected,customers(name,phone_primary),customer_properties(address,city),technicians(users(full_name))")
@@ -56,21 +54,17 @@ export default async function ReportsPage({
   const { data: jobs } = await query
   let jobList = jobs || []
 
-  // Filter by technician name (since it's a join)
   if (selectedTechnician) {
     jobList = jobList.filter((j: any) =>
       (j.technicians as any)?.users?.full_name === selectedTechnician
     )
   }
 
-  // Get technicians for filter
   const { data: techs } = await supabase
     .from("technicians")
     .select("users(full_name)")
     .eq("active", true)
-    .order("users(full_name)")
 
-  // Totals
   const totalJobs = jobList.length
   const completedJobs = jobList.filter((j: any) => j.status === "completed").length
   const totalCollected = jobList
@@ -80,36 +74,28 @@ export default async function ReportsPage({
     .filter((j: any) => !j.amount_collected && j.amount_to_collect)
     .reduce((sum: number, j: any) => sum + (Number(j.amount_to_collect) || 0), 0)
 
-  // Year options
   const years = [now.getFullYear() - 1, now.getFullYear(), now.getFullYear() + 1]
-
-  // All service types for filter
   const allServices = Object.entries(serviceLabels).sort((a, b) => a[1].localeCompare(b[1]))
+
+  const pdfUrl = `/api/reports/pdf?month=${selectedMonth}&year=${selectedYear}${selectedService ? "&service=" + selectedService : ""}${selectedTechnician ? "&technician=" + encodeURIComponent(selectedTechnician) : ""}${selectedStatus ? "&status=" + selectedStatus : ""}`
 
   return (
     <div className="p-6 space-y-5 max-w-6xl">
-      {/* Header */}
-      <div className="flex items-center justify-between">
-  <div>
-    <h1 className="text-2xl font-bold text-slate-900">Reports</h1>
-    <p className="text-sm text-slate-500 mt-0.5">
-      {MONTHS[selectedMonth - 1]} {selectedYear}
-    </p>
-  </div>
-  
-    href={`/api/reports/pdf?month=${selectedMonth}&year=${selectedYear}${selectedService ? "&service=" + selectedService : ""}${selectedTechnician ? "&technician=" + encodeURIComponent(selectedTechnician) : ""}${selectedStatus ? "&status=" + selectedStatus : ""}`}
-    target="_blank"
-    className="flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold text-white"
-    style={{ background: "#DC2626" }}>
-    Export PDF
-  </a>
-</div>
 
-      {/* Filters */}
+      <div className="flex items-center justify-between">
+        <div>
+          <h1 className="text-2xl font-bold text-slate-900">Reports</h1>
+          <p className="text-sm text-slate-500 mt-0.5">{MONTHS[selectedMonth - 1]} {selectedYear}</p>
+        </div>
+        <a href={pdfUrl} target="_blank"
+          className="px-4 py-2 rounded-lg text-sm font-semibold text-white"
+          style={{ background: "#DC2626" }}>
+          Export PDF
+        </a>
+      </div>
+
       <form method="GET" action="/reports">
         <div className="bg-white rounded-xl border border-slate-200 shadow-sm p-4 flex flex-wrap gap-3 items-end">
-
-          {/* Month */}
           <div>
             <label className="block text-xs font-semibold text-slate-500 mb-1.5 uppercase tracking-wide">Month</label>
             <select name="month" defaultValue={selectedMonth}
@@ -120,7 +106,6 @@ export default async function ReportsPage({
             </select>
           </div>
 
-          {/* Year */}
           <div>
             <label className="block text-xs font-semibold text-slate-500 mb-1.5 uppercase tracking-wide">Year</label>
             <select name="year" defaultValue={selectedYear}
@@ -129,7 +114,6 @@ export default async function ReportsPage({
             </select>
           </div>
 
-          {/* Service */}
           <div>
             <label className="block text-xs font-semibold text-slate-500 mb-1.5 uppercase tracking-wide">Service</label>
             <select name="service" defaultValue={selectedService}
@@ -141,7 +125,6 @@ export default async function ReportsPage({
             </select>
           </div>
 
-          {/* Technician */}
           <div>
             <label className="block text-xs font-semibold text-slate-500 mb-1.5 uppercase tracking-wide">Technician</label>
             <select name="technician" defaultValue={selectedTechnician}
@@ -155,7 +138,6 @@ export default async function ReportsPage({
             </select>
           </div>
 
-          {/* Status */}
           <div>
             <label className="block text-xs font-semibold text-slate-500 mb-1.5 uppercase tracking-wide">Status</label>
             <select name="status" defaultValue={selectedStatus}
@@ -185,7 +167,6 @@ export default async function ReportsPage({
         </div>
       </form>
 
-      {/* Summary cards */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         <div className="bg-white rounded-xl border border-slate-200 shadow-sm p-4 text-center">
           <p className="text-3xl font-bold text-slate-900">{totalJobs}</p>
@@ -205,9 +186,8 @@ export default async function ReportsPage({
         </div>
       </div>
 
-      {/* Jobs table */}
       <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
-        <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+        <div className="px-5 py-4 border-b border-slate-100">
           <h2 className="font-semibold text-slate-800">
             {totalJobs} job{totalJobs !== 1 ? "s" : ""}
             {selectedService ? ` — ${serviceLabels[selectedService] || selectedService}` : ""}
