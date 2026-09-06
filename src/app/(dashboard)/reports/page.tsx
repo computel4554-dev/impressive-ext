@@ -89,12 +89,21 @@ export default async function ReportsPage({
   return (
     <div className="p-6 space-y-5 max-w-6xl">
       {/* Header */}
-      <div>
-        <h1 className="text-2xl font-bold text-slate-900">Reports</h1>
-        <p className="text-sm text-slate-500 mt-0.5">
-          {MONTHS[selectedMonth - 1]} {selectedYear}
-        </p>
-      </div>
+      <div className="flex items-center justify-between">
+  <div>
+    <h1 className="text-2xl font-bold text-slate-900">Reports</h1>
+    <p className="text-sm text-slate-500 mt-0.5">
+      {MONTHS[selectedMonth - 1]} {selectedYear}
+    </p>
+  </div>
+  
+    href={`/api/reports/pdf?month=${selectedMonth}&year=${selectedYear}${selectedService ? "&service=" + selectedService : ""}${selectedTechnician ? "&technician=" + encodeURIComponent(selectedTechnician) : ""}${selectedStatus ? "&status=" + selectedStatus : ""}`}
+    target="_blank"
+    className="flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold text-white"
+    style={{ background: "#DC2626" }}>
+    Export PDF
+  </a>
+</div>
 
       {/* Filters */}
       <form method="GET" action="/reports">
