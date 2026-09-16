@@ -4,14 +4,14 @@ export default function TermsPage() {
       <div className="max-w-2xl mx-auto bg-white rounded-2xl shadow-sm border border-slate-200 p-8">
         <div className="text-center mb-8">
           <img src="/logo.png" alt="Impressive Exterminating" className="h-16 mx-auto mb-4 object-contain" />
-          <h1 className="text-2xl font-bold text-slate-900">SMS Terms & Conditions</h1>
-          <p className="text-sm text-slate-500 mt-1">Impressive Exterminating</p>
+          <h1 className="text-2xl font-bold text-slate-900">SMS Terms &amp; Conditions</h1>
+          <p className="text-sm text-slate-500 mt-1">Impressive Exterminating · Last updated: August 2026</p>
         </div>
 
-        <div className="space-y-5 text-sm text-slate-600 leading-relaxed">
+        <div className="space-y-6 text-sm text-slate-600 leading-relaxed">
           <section>
             <h2 className="font-bold text-slate-800 mb-2">1. SMS Notifications</h2>
-            <p>By providing your mobile phone number to Impressive Exterminating as part of your employment, you consent to receive SMS notifications related to your job assignments and schedule updates.</p>
+            <p>By providing your mobile phone number and affirmatively opting in through the Impressive Exterminating SMS Notification Consent page, you consent to receive SMS notifications related to job assignments, schedule changes, and operational reminders.</p>
           </section>
 
           <section>
@@ -25,7 +25,7 @@ export default function TermsPage() {
           </section>
 
           <section>
-            <h2 className="font-bold text-slate-800 mb-2">4. Message & Data Rates</h2>
+            <h2 className="font-bold text-slate-800 mb-2">4. Message &amp; Data Rates</h2>
             <p>Standard message and data rates may apply depending on your mobile carrier plan.</p>
           </section>
 
