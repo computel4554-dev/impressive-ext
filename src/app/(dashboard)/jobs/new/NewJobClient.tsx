@@ -25,13 +25,17 @@ const serviceTypes = [
   { value: "local_treatment",     label: "Local Treatment",       color: "#166534" },
   { value: "sign_off_wood",       label: "Sign off Wood",         color: "#C2410C" },
   { value: "fume_bags_drop_off",  label: "Fume Bags Drop Off",    color: "#854D0E" },
-  { value: "alonso_personal_day", label: "Alonso Personal Day",   color: "#0C4A6E" },
-  { value: "mariana_personal_day",label: "Mariana Personal Day",  color: "#BE185D" },
   { value: "spiders",             label: "Spiders",               color: "#4A1942" },
   { value: "rodent_follow_up",    label: "Rodent Follow Up",      color: "#78350F" },
   { value: "under_contract_pm",   label: "Under Contract PM",     color: "#0F766E" },
   { value: "real_estate",         label: "Real Estate",           color: "#0369A1" },
-  { value: "leah_personal_day", label: "Leah Personal Day", color: "#9333EA" },
+  { value: "day_off",        label: "Day Off",         color: "#6B7280" },
+  { value: "service_call",   label: "Service Call",    color: "#0369A1" },
+  { value: "salt_treatment", label: "Salt Treatment",  color: "#0891B2" },
+  { value: "soil_treatment", label: "Soil Treatment",  color: "#16A34A" },
+  { value: "call_termites",  label: "Call Termites",   color: "#92400E" },
+  { value: "tick_treatment", label: "Tick Treatment",  color: "#7C3AED" },
+  
 ]
 
 const realEstateSubtypes = [

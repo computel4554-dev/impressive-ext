@@ -21,13 +21,18 @@
   local_treatment:     "Local Treatment",
   sign_off_wood:       "Sign off on Wood Repairs",
   fume_bags_drop_off:  "Fume Bags Drop Off",
-  alonso_personal_day: "Alonso Personal Day",
   spiders:             "Spiders",
   rodent_follow_up:    "Rodent Follow Up",
   under_contract_pm:   "Under Contract PM",
   real_estate:         "Real Estate",
-  mariana_personal_reminder: "Mariana Personal reminder",
-  leah_personal_day: "Leah Personal Day",
+ day_off:        "Day Off",
+ service_call:   "Service Call",
+ salt_treatment: "Salt Treatment",
+ soil_treatment: "Soil Treatment",
+ call_termites:  "Call Termites",
+ tick_treatment: "Tick Treatment",
+  
+ 
 }
 
 export const serviceEmojis: Record<string,string> = {
@@ -53,13 +58,17 @@ export const serviceEmojis: Record<string,string> = {
   local_treatment:     "💉",
   sign_off_wood:       "✅",
   fume_bags_drop_off:  "🛍️",
-  alonso_personal_day: "📅",
   spiders:             "🕷️",
   rodent_follow_up:    "🐭",
   under_contract_pm:   "🏢",
   real_estate: "🏡",
-  mariana_personal_reminder: "📅",
-  leah_personal_day: "📅",
+  day_off:        "🏖️",
+  service_call:   "📞",
+  salt_treatment: "🧂",
+  soil_treatment: "🌱",
+  call_termites:  "🐜",
+  tick_treatment: "🕷️",
+  
 }
 
 export const serviceColors: Record<string,string> = {
@@ -85,13 +94,17 @@ export const serviceColors: Record<string,string> = {
   local_treatment:     "#166534",
   sign_off_wood:       "#C2410C",
   fume_bags_drop_off:  "#854D0E",
-  alonso_personal_day: "#0C4A6E",
   spiders:             "#4A1942",
   rodent_follow_up:    "#78350F",
   under_contract_pm:   "#0F766E",
   real_estate: "#0369A1",
-  mariana_personal_reminder: "#BE185D",
-  leah_personal_day: "#9333EA",
+  day_off:        "#6B7280",
+  service_call:   "#0369A1",
+  salt_treatment: "#0891B2",
+  soil_treatment: "#16A34A",
+  call_termites:  "#92400E",
+  tick_treatment: "#7C3AED",
+  
 }
 
 export const serviceColorsBg: Record<string,string> = {
@@ -117,11 +130,15 @@ export const serviceColorsBg: Record<string,string> = {
   local_treatment:     "bg-green-100 border-green-700 text-green-900",
   sign_off_wood:       "bg-orange-100 border-orange-500 text-orange-900",
   fume_bags_drop_off:  "bg-amber-100 border-amber-700 text-amber-900",
-  alonso_personal_day: "bg-sky-100 border-sky-600 text-sky-900",
   spiders:             "bg-purple-100 border-purple-800 text-purple-900",
   rodent_follow_up:    "bg-amber-100 border-amber-700 text-amber-900",
   under_contract_pm:   "bg-teal-100 border-teal-600 text-teal-900",
   real_estate:         "bg-sky-100 border-sky-500 text-sky-900",
-  mariana_personal_reminder: "bg-pink-100 border-pink-500 text-pink-900",
-  leah_personal_day: "bg-purple-100 border-purple-500 text-purple-900",
+  day_off:        "bg-slate-100 border-slate-400 text-slate-700",
+  service_call:   "bg-sky-100 border-sky-500 text-sky-900",
+  salt_treatment: "bg-cyan-100 border-cyan-500 text-cyan-900",
+  soil_treatment: "bg-green-100 border-green-500 text-green-900",
+  call_termites:  "bg-amber-100 border-amber-700 text-amber-900",
+  tick_treatment: "bg-purple-100 border-purple-500 text-purple-900",
+  
 }
