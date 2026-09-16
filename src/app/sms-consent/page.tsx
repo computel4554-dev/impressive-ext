@@ -30,7 +30,40 @@ export default function SMSConsentPage() {
             <p><strong>For help:</strong> Reply HELP or call (951) 279-3100.</p>
           </div>
 
-          <div className="flex gap-4 text-xs text-center">
+          {/* Opt-in form */}
+          <div className="border border-slate-200 rounded-xl p-4 space-y-4 bg-white">
+            <div>
+              <label className="block text-xs font-semibold text-slate-500 mb-1.5 uppercase tracking-wide">
+                Mobile Phone Number
+              </label>
+              <input
+                type="tel"
+                placeholder="(951) 555-0000"
+                className="w-full px-3 py-2.5 rounded-lg border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white"
+              />
+            </div>
+
+            <label className="flex items-start gap-3 cursor-pointer">
+              <input type="checkbox" className="mt-0.5 w-4 h-4 rounded accent-blue-600 shrink-0" />
+              <span className="text-xs text-slate-600 leading-relaxed">
+                I agree to receive SMS messages from Impressive Exterminating regarding job assignments,
+                schedule changes, and operational reminders. Message frequency varies, typically 1–5 messages
+                per day. Message and data rates may apply. Reply STOP to opt out or HELP for help.
+                Consent to receive SMS messages is not a condition of employment. See our{" "}
+                <a href="/privacy" className="text-blue-600 hover:underline">Privacy Policy</a>
+                {" "}and{" "}
+                <a href="/terms" className="text-blue-600 hover:underline">Terms &amp; Conditions</a>.
+              </span>
+            </label>
+
+            <button
+              className="w-full py-3 rounded-xl text-sm font-bold text-white transition-all"
+              style={{ background: "#1A56E8" }}>
+              Agree &amp; Subscribe
+            </button>
+          </div>
+
+          <div className="flex gap-4 text-xs text-center pt-2">
             <a href="/privacy" className="flex-1 text-blue-600 hover:underline">Privacy Policy</a>
             <a href="/terms" className="flex-1 text-blue-600 hover:underline">Terms &amp; Conditions</a>
           </div>
