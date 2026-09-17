@@ -1,6 +1,6 @@
 ﻿import type { Metadata } from "next"
 import "./globals.css"
-
+import QuickNotesButton from "@/components/QuickNotesButton"
 export const metadata: Metadata = {
   title: "ImpressiveOps",
   description: "Impressive Exterminating Field Operations Platform",
@@ -24,7 +24,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
         <meta name="apple-mobile-web-app-title" content="ImpressiveOps" />
       </head>
-      <body>{children}</body>
+      <body>{children} <QuickNotesButton /></body>
     </html>
   )
 }
