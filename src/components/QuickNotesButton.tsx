@@ -22,11 +22,19 @@ function timeAgo(dateStr: string) {
 }
 
 export default function QuickNotesButton() {
+  const [allowed, setAllowed] = useState<boolean | null>(null)
   const [open, setOpen] = useState(false)
   const [notes, setNotes] = useState<Note[]>([])
   const [loading, setLoading] = useState(false)
   const [text, setText] = useState("")
   const [sending, setSending] = useState(false)
+
+  useEffect(() => {
+    fetch("/api/quick-notes/access")
+      .then(res => (res.ok ? res.json() : { allowed: false }))
+      .then(data => setAllowed(!!data.allowed))
+      .catch(() => setAllowed(false))
+  }, [])
 
   function loadNotes() {
     setLoading(true)
@@ -70,6 +78,8 @@ export default function QuickNotesButton() {
       handleAdd()
     }
   }
+
+  if (!allowed) return null
 
   return (
     <>
