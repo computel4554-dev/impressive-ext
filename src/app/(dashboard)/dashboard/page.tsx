@@ -1,34 +1,44 @@
 ﻿import { createClient } from "@/lib/supabase/server"
 import { CalendarDays, Users, ClipboardList, CheckCircle2 } from "lucide-react"
 import { redirect } from "next/navigation"
-export default async function DashboardPage() {
-  const supabase = await createClient()// Redirect technicians to their own view
-const { data: { user } } = await supabase.auth.getUser()
-if (user) {
-  const { data: profile } = await supabase
-    .from("users")
-    .select("role")
-    .eq("auth_id", user.id)
-    .single()
-  if (profile?.role === "technician") {
-    redirect("/my-jobs")
-  }
-}
-  const today = new Date().toLocaleDateString("en-US", { weekday: "long", year: "numeric", month: "long", day: "numeric" })
 
+export default async function DashboardPage() {
+  const supabase = await createClient()
+
+  const { data: { user } } = await supabase.auth.getUser()
+  if (user) {
+    const { data: profile } = await supabase
+      .from("users")
+      .select("role")
+      .eq("auth_id", user.id)
+      .single()
+    if (profile?.role === "technician") {
+      redirect("/my-jobs")
+    }
+  }
+
+  const today = new Date().toLocaleDateString("en-US", {
+    weekday: "long", year: "numeric", month: "long", day: "numeric",
+    timeZone: "America/Los_Angeles"
+  })
+
+  // Fix timezone — calculate Pacific day bounds correctly on UTC server
   const now = new Date()
-const todayPacific = now.toLocaleDateString("en-CA", { timeZone: "America/Los_Angeles" })
-const utcH = now.getUTCHours()
-const ptH = parseInt(now.toLocaleTimeString("en-US", { timeZone: "America/Los_Angeles", hour: "numeric", hour12: false }))
-const offsetH = (utcH - ptH + 24) % 24
-const start = new Date(todayPacific + "T00:00:00Z")
-start.setUTCHours(offsetH, 0, 0, 0)
-const end = new Date(start.getTime() + 24 * 60 * 60 * 1000 - 1)
-  
+  const todayPacific = now.toLocaleDateString("en-CA", { timeZone: "America/Los_Angeles" })
+  const utcH = now.getUTCHours()
+  const ptH = parseInt(now.toLocaleTimeString("en-US", {
+    timeZone: "America/Los_Angeles", hour: "numeric", hour12: false
+  }))
+  const offsetH = (utcH - ptH + 24) % 24
+  const start = new Date(todayPacific + "T00:00:00Z")
+  start.setUTCHours(offsetH, 0, 0, 0)
+  const end = new Date(start.getTime() + 24 * 60 * 60 * 1000 - 1)
 
   const [{ data: jobs }, { count: techCount }, { count: custCount }] = await Promise.all([
     supabase.from("jobs").select("id,job_number,status,scheduled_at,service_type")
-      .gte("scheduled_at", start.toISOString()).lte("scheduled_at", end.toISOString()).order("scheduled_at"),
+      .gte("scheduled_at", start.toISOString())
+      .lte("scheduled_at", end.toISOString())
+      .order("scheduled_at"),
     supabase.from("technicians").select("*", { count: "exact", head: true }).eq("active", true),
     supabase.from("customers").select("*", { count: "exact", head: true }).eq("account_status", "active"),
   ])
@@ -37,12 +47,14 @@ const end = new Date(start.getTime() + 24 * 60 * 60 * 1000 - 1)
   const completed = todayJobs.filter((j: any) => j.status === "completed").length
 
   const statusColor: Record<string,string> = {
-    completed:   "bg-green-100 text-green-700",
-    in_progress: "bg-blue-100 text-blue-700",
-    scheduled:   "bg-slate-100 text-slate-600",
-    pending:     "bg-yellow-100 text-yellow-700",
-    overdue:     "bg-red-100 text-red-700",
-    new:         "bg-slate-100 text-slate-500",
+    completed:        "bg-green-100 text-green-700",
+    in_progress:      "bg-blue-100 text-blue-700",
+    scheduled:        "bg-slate-100 text-slate-600",
+    pending:          "bg-yellow-100 text-yellow-700",
+    cancelled:        "bg-red-100 text-red-700",
+    needs_followup:   "bg-orange-100 text-orange-700",
+    rescheduled:      "bg-purple-100 text-purple-700",
+    customer_no_show: "bg-rose-100 text-rose-700",
   }
 
   return (
@@ -51,6 +63,7 @@ const end = new Date(start.getTime() + 24 * 60 * 60 * 1000 - 1)
         <h1 className="text-2xl font-bold text-slate-900">Dashboard</h1>
         <p className="text-sm text-slate-500 mt-0.5">{today}</p>
       </div>
+
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         {[
           { label: "Jobs Today",  value: todayJobs.length, icon: CalendarDays, color: "#1A56E8" },
@@ -69,6 +82,7 @@ const end = new Date(start.getTime() + 24 * 60 * 60 * 1000 - 1)
           </div>
         ))}
       </div>
+
       <div className="bg-white rounded-xl border border-slate-200 shadow-sm">
         <div className="px-5 py-4 border-b border-slate-100">
           <h2 className="font-semibold text-slate-800">Today&apos;s Schedule</h2>
@@ -82,15 +96,19 @@ const end = new Date(start.getTime() + 24 * 60 * 60 * 1000 - 1)
           <div className="divide-y divide-slate-50">
             {todayJobs.map((job: any) => (
               <div key={job.id} className="flex items-center gap-4 px-5 py-3">
-                <span className="text-xs text-slate-400 w-16 shrink-0 font-mono">
-                  {job.scheduled_at ? new Date(job.scheduled_at).toLocaleTimeString("en-US",{ hour:"numeric", minute:"2-digit", timeZone:"America/Los_Angeles" })
+                <span className="text-xs text-slate-400 w-20 shrink-0 font-mono">
+                  {job.scheduled_at
+                    ? new Date(job.scheduled_at).toLocaleTimeString("en-US", {
+                        hour: "numeric", minute: "2-digit", timeZone: "America/Los_Angeles"
+                      })
+                    : "--"}
                 </span>
                 <div className="flex-1">
                   <p className="text-sm font-semibold text-slate-800">{job.job_number}</p>
-                  <p className="text-xs text-slate-400 mt-0.5">{job.service_type?.replace(/_/g," ")}</p>
+                  <p className="text-xs text-slate-400 mt-0.5">{job.service_type?.replace(/_/g, " ")}</p>
                 </div>
-                <span className={`px-2.5 py-1 rounded-full text-xs font-semibold ${statusColor[job.status] || "bg-slate-100 text-slate-500"}`}>
-                  {job.status?.replace(/_/g," ")}
+                <span className={"px-2.5 py-1 rounded-full text-xs font-semibold " + (statusColor[job.status] || "bg-slate-100 text-slate-500")}>
+                  {job.status?.replace(/_/g, " ")}
                 </span>
               </div>
             ))}
