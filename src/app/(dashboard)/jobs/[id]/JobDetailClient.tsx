@@ -35,7 +35,7 @@ const serviceTypes = [
   { value: "under_contract_pm", label: "Under Contract PM",  color: "#0F766E" },
   { value: "day_off",        label: "Day Off",         color: "#6B7280" },
   { value: "service_call",   label: "Service Call",    color: "#0369A1" },
-  { value: "salt_treatment", label: "Salt Treatment",  color: "#0891B2" },
+  { value: "limited_termite_inspection", label: "Limited Termite Inspection",  color: "#059669" },
   { value: "soil_treatment", label: "Soil Treatment",  color: "#16A34A" },
   { value: "call_termites",  label: "Call Termites",   color: "#92400E" },
   { value: "tick_treatment", label: "Tick Treatment",  color: "#7C3AED" },
