@@ -322,8 +322,10 @@ export default async function SchedulePage({
                 </div>
               )}
               {dayJobsLayout.map(({ event, col, totalCols }) =>
-                renderJobEvent(event, col, totalCols, true)
-              )}
+  renderJobEvent(event, col, totalCols, false)
+)}
+                
+              
             </div>
 
             {dayJobsRaw.length === 0 && (
