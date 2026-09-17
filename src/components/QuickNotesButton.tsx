@@ -13,7 +13,7 @@ type Note = {
 function timeAgo(dateStr: string) {
   const diff = Date.now() - new Date(dateStr).getTime()
   const mins = Math.floor(diff / 60000)
-  if (mins < 1) return "justo ahora"
+  if (mins < 1) return "just now"
   if (mins < 60) return mins + "m"
   const hrs = Math.floor(mins / 60)
   if (hrs < 24) return hrs + "h"
@@ -89,10 +89,10 @@ export default function QuickNotesButton() {
 
           <div className="flex-1 overflow-y-auto max-h-80 p-3 space-y-2">
             {loading && notes.length === 0 && (
-              <p className="text-xs text-slate-400 text-center py-4">Cargando...</p>
+              <p className="text-xs text-slate-400 text-center py-4">Loading...</p>
             )}
             {!loading && notes.length === 0 && (
-              <p className="text-xs text-slate-400 text-center py-4">No hay notas todavía</p>
+              <p className="text-xs text-slate-400 text-center py-4">No notes yet</p>
             )}
             {notes.map(n => (
               <div key={n.id} className="group bg-slate-50 border border-slate-100 rounded-lg px-3 py-2">
@@ -117,7 +117,7 @@ export default function QuickNotesButton() {
               value={text}
               onChange={e => setText(e.target.value)}
               onKeyDown={handleKeyDown}
-              placeholder="Escribe una nota..."
+              placeholder="Write a note..."
               rows={2}
               className="flex-1 resize-none text-sm px-2.5 py-2 rounded-lg border border-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500"
             />
