@@ -16,8 +16,15 @@ if (user) {
 }
   const today = new Date().toLocaleDateString("en-US", { weekday: "long", year: "numeric", month: "long", day: "numeric" })
 
-  const start = new Date(); start.setHours(0,0,0,0)
-  const end   = new Date(); end.setHours(23,59,59,999)
+  const now = new Date()
+const todayPacific = now.toLocaleDateString("en-CA", { timeZone: "America/Los_Angeles" })
+const utcH = now.getUTCHours()
+const ptH = parseInt(now.toLocaleTimeString("en-US", { timeZone: "America/Los_Angeles", hour: "numeric", hour12: false }))
+const offsetH = (utcH - ptH + 24) % 24
+const start = new Date(todayPacific + "T00:00:00Z")
+start.setUTCHours(offsetH, 0, 0, 0)
+const end = new Date(start.getTime() + 24 * 60 * 60 * 1000 - 1)
+  
 
   const [{ data: jobs }, { count: techCount }, { count: custCount }] = await Promise.all([
     supabase.from("jobs").select("id,job_number,status,scheduled_at,service_type")
@@ -76,7 +83,7 @@ if (user) {
             {todayJobs.map((job: any) => (
               <div key={job.id} className="flex items-center gap-4 px-5 py-3">
                 <span className="text-xs text-slate-400 w-16 shrink-0 font-mono">
-                  {job.scheduled_at ? new Date(job.scheduled_at).toLocaleTimeString("en-US",{ hour:"numeric", minute:"2-digit" }) : "--"}
+                  {job.scheduled_at ? new Date(job.scheduled_at).toLocaleTimeString("en-US",{ hour:"numeric", minute:"2-digit", timeZone:"America/Los_Angeles" })
                 </span>
                 <div className="flex-1">
                   <p className="text-sm font-semibold text-slate-800">{job.job_number}</p>
