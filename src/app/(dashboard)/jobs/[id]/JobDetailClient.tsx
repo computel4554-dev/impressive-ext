@@ -5,6 +5,7 @@ import { ArrowLeft, MapPin, Phone, Clock } from "lucide-react"
 import { PhotosSection } from "./PhotosSection"
 import { AdminPhotoUpload } from "./AdminPhotoUpload"
 import { MaterialsSection } from "./MaterialsSection"
+import { DeleteJobButton } from "./DeleteJobButton"
 
 const serviceTypes = [
   { value: "pest_control",        label: "Pest Control",        color: "#2563EB" },
@@ -335,6 +336,10 @@ export default function JobDetailClient({ job, technicians }: { job: any, techni
           style={{ background: saved ? "#16a34a" : "#1A56E8", opacity: saving ? 0.7 : 1 }}>
           {saving ? "Saving..." : saved ? "✓ Saved!" : "Save Changes"}
         </button>
+     {status === "cancelled" && (
+    <DeleteJobButton jobId={job.id} jobNumber={job.job_number} />
+     )}
+
       </div>
     </div>
   )

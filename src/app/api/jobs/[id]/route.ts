@@ -200,3 +200,21 @@ export async function PATCH(request: NextRequest, { params }: { params: { id: st
     return NextResponse.json({ error: err.message }, { status: 500 })
   }
 }
+export async function DELETE(request: NextRequest, { params }: { params: { id: string } }) {
+  try {
+    const supabase = createAdminClient()
+    await supabase.from("attachments").delete().eq("job_id", params.id)
+    await supabase.from("job_materials").delete().eq("job_id", params.id)
+    const { error } = await supabase.from("jobs").delete().eq("id", params.id)
+    if (error) return NextResponse.json({ error: error.message }, { status: 500 })
+    return NextResponse.json({ success: true })
+  } catch (err: any) {
+    return NextResponse.json({ error: err.message }, { status: 500 })
+  }
+}
+
+
+
+
+
+
