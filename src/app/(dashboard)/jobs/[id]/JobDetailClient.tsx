@@ -42,6 +42,13 @@ const serviceTypes = [
   
 ]
 
+const realEstateSubtypes = [
+  { value: "seller",                 label: "Seller" },
+  { value: "buyer",                  label: "Buyer" },
+  { value: "agent",                  label: "Agent" },
+  { value: "transaction_coordinator",label: "Transaction Coordinator" },
+]
+
 const statusOptions = [
   { value: "pending",           label: "Pending",           color: "bg-yellow-100 text-yellow-800 border-yellow-300" },
   { value: "scheduled",         label: "Scheduled",         color: "bg-blue-100 text-blue-800 border-blue-300" },
@@ -89,6 +96,8 @@ export default function JobDetailClient({ job, technicians }: { job: any, techni
   const [schedDate, setSchedDate] = useState("")
   const [schedTime, setSchedTime] = useState("")
   const [displayAt, setDisplayAt] = useState(job.scheduled_at)
+  const [amountToCollect, setAmountToCollect] = useState(String(job.amount_to_collect ?? ""))
+  const [serviceSubtype, setServiceSubtype] = useState(job.service_subtype || "seller")
 
   useEffect(() => {
     if (job.scheduled_at) {
@@ -108,6 +117,7 @@ export default function JobDetailClient({ job, technicians }: { job: any, techni
   }
 
   const currentStatus = statusOptions.find(s => s.value === status)
+  const showSubtype = selectedServices.includes("real_estate")
   const customer = job.customers as any
   const property = job.customer_properties as any
   const display = formatDisplay(displayAt)
@@ -131,6 +141,8 @@ export default function JobDetailClient({ job, technicians }: { job: any, techni
           estimated_duration_min: parseInt(duration),
           service_type: selectedServices[0],
           service_types: selectedServices,
+          service_subtype: showSubtype ? serviceSubtype : null,
+          amount_to_collect: amountToCollect ? parseFloat(amountToCollect) : null,
         }),
       })
       const data = await res.json()
@@ -283,6 +295,24 @@ export default function JobDetailClient({ job, technicians }: { job: any, techni
           )}
         </div>
 
+        {showSubtype && (
+          <div className="bg-sky-50 border border-sky-200 rounded-xl p-4">
+            <label className={labelClass}>Real Estate — Client Type</label>
+            <div className="grid grid-cols-2 gap-2">
+              {realEstateSubtypes.map(st => (
+                <button key={st.value} type="button"
+                  onClick={() => setServiceSubtype(st.value)}
+                  className={"px-3 py-2 rounded-lg border text-sm font-semibold transition-all " +
+                    (serviceSubtype === st.value
+                      ? "bg-sky-600 text-white border-sky-600"
+                      : "bg-white text-slate-600 border-slate-200 hover:border-sky-300")}>
+                  {st.label}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+
         <div className="grid grid-cols-3 gap-4">
           <div>
             <label className={labelClass}>Date</label>
@@ -318,6 +348,24 @@ export default function JobDetailClient({ job, technicians }: { job: any, techni
               <option key={t.id} value={t.id}>{t.users?.full_name}</option>
             ))}
           </select>
+        </div>
+
+        <div>
+          <label className={labelClass}>
+            Amount to Collect ($)
+            {job.amount_collected && (
+              <span className="ml-2 px-2 py-0.5 rounded-full text-[10px] font-bold text-white bg-green-600 normal-case tracking-normal">
+                ✓ Collected on site
+              </span>
+            )}
+          </label>
+          <div className="relative max-w-xs">
+            <span className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-sm font-semibold">$</span>
+            <input type="number" step="0.01" min="0" value={amountToCollect}
+              onChange={e => setAmountToCollect(e.target.value)}
+              className="w-full pl-7 pr-3 py-2.5 rounded-lg border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white"
+              placeholder="0.00" />
+          </div>
         </div>
 
         <div>
