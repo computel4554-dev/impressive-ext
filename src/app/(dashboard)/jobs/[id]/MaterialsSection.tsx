@@ -3,14 +3,21 @@ import { useState, useEffect } from "react"
 import { FlaskConical } from "lucide-react"
 
 const CHEMICALS = [
-  "Gentrol",
-  "Primes Foam",
-  "Primes 2",
-  "Alpine",
-  "Termador",
+  "Gentrol IGR",
+  "Premise Foam",
+  "Termidor Foam",
+  "Premise 2",
+  "Termidor SC",
+  "Suspend Polyzone",
+  "Wasp Freeze",
+  "Exciter",
+  "Temprid FX",
+  "Fastcap",
+  "Takedown Soft Bait",
   "Flatline",
-  "Advion",
+  "Alpine WSG",
   "Shockwave",
+  "Advion Gel",
 ]
 
 interface Material {

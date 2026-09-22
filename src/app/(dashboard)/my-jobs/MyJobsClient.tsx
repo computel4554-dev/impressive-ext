@@ -22,8 +22,12 @@ const serviceLabels: Record<string,string> = {
   bedbug_treatment: "Bedbug Treatment", bedbug_inspection: "Bedbug Inspection",
   mosquito_control: "Mosquito Control", ant_elimination: "Ant Elimination",
   fumigation: "Fumigation", crew_work: "Crew Work", local_treatment: "Local Treatment",
-  sign_off_wood: "Sign off Wood", fume_bags_drop_off: "Fume Bags Drop Off",
+  sign_off_wood: "Sign off on Wood Repairs", fume_bags_drop_off: "Fume Bags Drop Off",
   alonso_personal_day: "Alonso Personal Day", spiders: "Spiders",
+  rodent_follow_up: "Rodent Follow Up", under_contract_pm: "Under Contract PM",
+  real_estate: "Real Estate", day_off: "Day Off", service_call: "Service Call",
+  limited_termite_inspection: "Limited Termite Inspection", soil_treatment: "Soil Treatment",
+  call_termites: "Call Termites", tick_treatment: "Tick Treatment",
 }
 
 interface JobCardProps {
