@@ -225,12 +225,18 @@ export default function MyJobsClient({ jobs, technicianId, userName, customerRes
     return d >= tomorrow && getStatus(j) !== "completed"
   })
 
-  const pastJobs = jobs.filter(j => {
-    const d = new Date(j.scheduled_at)
-    const now = new Date()
-    now.setHours(0,0,0,0)
-    return d < now && getStatus(j) !== "completed"
-  })
+  // History: ALL jobs (any status) from the last 15 days, most recent first
+  const startOfToday = new Date()
+  startOfToday.setHours(0,0,0,0)
+  const fifteenDaysAgo = new Date(startOfToday)
+  fifteenDaysAgo.setDate(fifteenDaysAgo.getDate() - 15)
+
+  const historyJobs = jobs
+    .filter(j => {
+      const d = new Date(j.scheduled_at)
+      return d < startOfToday && d >= fifteenDaysAgo
+    })
+    .sort((a, b) => new Date(b.scheduled_at).getTime() - new Date(a.scheduled_at).getTime())
 
   const handleNoteChange = useCallback((jobId: string, val: string) => {
     setNotes(prev => ({ ...prev, [jobId]: val }))
@@ -370,10 +376,10 @@ export default function MyJobsClient({ jobs, technicianId, userName, customerRes
         </div>
       )}
 
-      {pastJobs.length > 0 && (
+      {historyJobs.length > 0 && (
         <div className="space-y-3">
-          <h2 className="text-xs font-bold text-slate-400 uppercase tracking-wide">Recent</h2>
-          {renderJobs(pastJobs)}
+          <h2 className="text-xs font-bold text-slate-400 uppercase tracking-wide">History — Last 15 Days</h2>
+          {renderJobs(historyJobs)}
         </div>
       )}
 
