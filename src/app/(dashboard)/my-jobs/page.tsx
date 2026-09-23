@@ -29,7 +29,7 @@ export default async function MyJobsPage({
   if (!tech) redirect("/dashboard")
 
   const from = new Date()
-  from.setDate(from.getDate() - 3)
+  from.setDate(from.getDate() - 15)
   from.setHours(0,0,0,0)
 
   const to = new Date()
