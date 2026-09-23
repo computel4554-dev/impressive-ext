@@ -66,7 +66,7 @@ function JobCard({
     : ""
 
   return (
-    <div className={"bg-white rounded-2xl border shadow-sm overflow-hidden transition-all " + (isCompleted ? "opacity-50" : "") + (currentStatus === "in_progress" ? " border-blue-400 ring-2 ring-blue-100" : " border-slate-200")}>
+    <div className={"bg-white rounded-2xl border shadow-sm overflow-hidden transition-all " + (isCompleted ? "opacity-70" : "") + (currentStatus === "in_progress" ? " border-blue-400 ring-2 ring-blue-100" : " border-slate-200")}>
       <div className="p-4">
         <div className="flex items-start gap-3">
           <div className="text-center bg-slate-900 rounded-xl px-3 py-2 shrink-0">
@@ -92,12 +92,10 @@ function JobCard({
               )}
             </div>
           </div>
-          {!isCompleted && (
-            <button onClick={onToggle}
-              className="w-8 h-8 rounded-full flex items-center justify-center hover:bg-slate-100 shrink-0">
-              {expanded ? <ChevronUp className="h-4 w-4 text-slate-400" /> : <ChevronDown className="h-4 w-4 text-slate-400" />}
-            </button>
-          )}
+          <button onClick={onToggle}
+            className="w-8 h-8 rounded-full flex items-center justify-center hover:bg-slate-100 shrink-0">
+            {expanded ? <ChevronUp className="h-4 w-4 text-slate-400" /> : <ChevronDown className="h-4 w-4 text-slate-400" />}
+          </button>
         </div>
 
         {property?.address && (
@@ -121,8 +119,14 @@ function JobCard({
         )}
       </div>
 
-      {expanded && !isCompleted && (
+      {expanded && (
         <div className="border-t border-slate-100 p-4 space-y-4">
+          {isCompleted && (
+            <div className="bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-xs text-slate-500">
+              This job is marked complete. You can still update your notes and add photos/videos below.
+            </div>
+          )}
+
           {customer?.phone_primary && (
             <a href={"tel:" + customer.phone_primary}
               className="flex items-center gap-2 text-sm text-blue-600 font-medium">
@@ -192,6 +196,14 @@ function JobCard({
               </button>
             )}
           </div>
+
+          {isCompleted && (
+            <button onClick={onComplete} disabled={saving}
+              className="w-full py-2.5 rounded-xl text-sm font-semibold text-white"
+              style={{ background: "#1A56E8", opacity: saving ? 0.7 : 1 }}>
+              {saving ? "Saving..." : saved ? "✓ Saved!" : "Save Notes"}
+            </button>
+          )}
         </div>
       )}
     </div>
@@ -250,7 +262,7 @@ export default function MyJobsClient({ jobs, technicianId, userName, customerRes
     setUpdating(jobId)
     try {
       const body: any = { status }
-      if (notes[jobId]) body.technician_notes = notes[jobId]
+      if (notes[jobId] !== undefined) body.technician_notes = notes[jobId]
       const res = await fetch("/api/jobs/" + jobId, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
@@ -260,7 +272,22 @@ export default function MyJobsClient({ jobs, technicianId, userName, customerRes
       setJobStatuses(prev => ({ ...prev, [jobId]: status }))
       setSavedJobs(prev => ({ ...prev, [jobId]: true }))
       setTimeout(() => setSavedJobs(prev => ({ ...prev, [jobId]: false })), 2000)
-      setExpandedJob(null)
+    } finally {
+      setUpdating(null)
+    }
+  }
+
+  async function saveNotesOnly(jobId: string) {
+    setUpdating(jobId)
+    try {
+      const res = await fetch("/api/jobs/" + jobId, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ technician_notes: notes[jobId] || "" }),
+      })
+      if (!res.ok) throw new Error("Failed")
+      setSavedJobs(prev => ({ ...prev, [jobId]: true }))
+      setTimeout(() => setSavedJobs(prev => ({ ...prev, [jobId]: false })), 2000)
     } finally {
       setUpdating(null)
     }
@@ -296,7 +323,7 @@ export default function MyJobsClient({ jobs, technicianId, userName, customerRes
         job={job}
         currentStatus={getStatus(job)}
         expanded={expandedJob === job.id}
-        note={notes[job.id] || ""}
+        note={notes[job.id] !== undefined ? notes[job.id] : (job.technician_notes || "")}
         saving={updating === job.id}
         saved={savedJobs[job.id] || false}
         collected={isCollected(job)}
@@ -305,7 +332,7 @@ export default function MyJobsClient({ jobs, technicianId, userName, customerRes
         onToggle={() => setExpandedJob(expandedJob === job.id ? null : job.id)}
         onNoteChange={(val) => handleNoteChange(job.id, val)}
         onCheckIn={() => updateStatus(job.id, "in_progress")}
-        onComplete={() => updateStatus(job.id, "completed")}
+        onComplete={() => (getStatus(job) === "completed" ? saveNotesOnly(job.id) : updateStatus(job.id, "completed"))}
         onToggleCollected={() => toggleCollected(job.id, isCollected(job))}
         onNotifyOffice={() => notifyOffice(job.id)}
       />
