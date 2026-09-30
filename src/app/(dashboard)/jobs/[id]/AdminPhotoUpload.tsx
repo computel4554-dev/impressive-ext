@@ -3,8 +3,20 @@ import { useState, useRef } from "react"
 import { createClient } from "@/lib/supabase/client"
 import { Camera, ImagePlus } from "lucide-react"
 
+const MAX_VIDEO_SECONDS = 30
+
+function withTimeout<T>(promise: Promise<T>, ms: number, message: string): Promise<T> {
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error(message)), ms)
+    promise.then(
+      (value) => { clearTimeout(timer); resolve(value) },
+      (err) => { clearTimeout(timer); reject(err) }
+    )
+  })
+}
+
 async function compressImage(file: File, maxSizeKB = 800): Promise<Blob> {
-  return new Promise((resolve) => {
+  return new Promise((resolve, reject) => {
     const img = new Image()
     const url = URL.createObjectURL(file)
     img.onload = () => {
@@ -32,7 +44,28 @@ async function compressImage(file: File, maxSizeKB = 800): Promise<Blob> {
       }
       tryCompress()
     }
+    img.onerror = () => {
+      URL.revokeObjectURL(url)
+      reject(new Error("Could not read this image. Please try again."))
+    }
     img.src = url
+  })
+}
+
+function getVideoDuration(file: File): Promise<number> {
+  return new Promise((resolve, reject) => {
+    const video = document.createElement("video")
+    const url = URL.createObjectURL(file)
+    video.preload = "metadata"
+    video.onloadedmetadata = () => {
+      URL.revokeObjectURL(url)
+      resolve(video.duration)
+    }
+    video.onerror = () => {
+      URL.revokeObjectURL(url)
+      reject(new Error("Could not read this video. Please try again."))
+    }
+    video.src = url
   })
 }
 
@@ -43,11 +76,35 @@ export function AdminPhotoUpload({ jobId }: { jobId: string }) {
   const galleryRef = useRef<HTMLInputElement>(null)
   const supabase = createClient()
 
-  async function handleFile(file: File) {
-    if (!file) return
-    setUploading(true)
-    setError("")
-    try {
+  async function processAndUpload(file: File) {
+    if (file.type.startsWith("video/")) {
+      const duration = await getVideoDuration(file)
+      if (duration > MAX_VIDEO_SECONDS) {
+        throw new Error(`Video is too long (${Math.round(duration)}s). Max ${MAX_VIDEO_SECONDS} seconds.`)
+      }
+
+      const ext = file.name.split(".").pop() || "mp4"
+      const fileName = jobId + "/" + Date.now() + "." + ext
+
+      const { error: uploadError } = await supabase.storage
+        .from("job-photos")
+        .upload(fileName, file, { upsert: true, contentType: file.type || "video/mp4" })
+
+      if (uploadError) throw new Error(uploadError.message)
+
+      const res = await fetch("/api/attachments", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          job_id: jobId,
+          storage_key: fileName,
+          attachment_type: "video_admin",
+          file_name: file.name,
+        }),
+      })
+
+      if (!res.ok) throw new Error("Failed to save video")
+    } else {
       const compressed = await compressImage(file)
       const fileName = jobId + "/" + Date.now() + ".jpg"
 
@@ -69,6 +126,15 @@ export function AdminPhotoUpload({ jobId }: { jobId: string }) {
       })
 
       if (!res.ok) throw new Error("Failed to save photo")
+    }
+  }
+
+  async function handleFile(file: File) {
+    if (!file) return
+    setUploading(true)
+    setError("")
+    try {
+      await withTimeout(processAndUpload(file), 60000, "Upload timed out. Please check your connection and try again.")
       window.location.reload()
     } catch (err: any) {
       setError(err.message)
@@ -81,12 +147,12 @@ export function AdminPhotoUpload({ jobId }: { jobId: string }) {
 
   return (
     <div className="bg-white rounded-xl border border-slate-200 shadow-sm p-5 space-y-3">
-      <h2 className="text-xs font-bold text-slate-400 uppercase tracking-wide">Add Photos</h2>
+      <h2 className="text-xs font-bold text-slate-400 uppercase tracking-wide">Add Photos & Videos</h2>
 
-      <input ref={cameraRef} type="file" accept="image/*" capture="environment"
+      <input ref={cameraRef} type="file" accept="image/*,video/*" capture="environment"
         onChange={e => e.target.files?.[0] && handleFile(e.target.files[0])}
         className="hidden" id={"admin-cam-" + jobId} />
-      <input ref={galleryRef} type="file" accept="image/*"
+      <input ref={galleryRef} type="file" accept="image/*,video/*"
         onChange={e => e.target.files?.[0] && handleFile(e.target.files[0])}
         className="hidden" id={"admin-gal-" + jobId} />
 
@@ -102,6 +168,8 @@ export function AdminPhotoUpload({ jobId }: { jobId: string }) {
           {uploading ? "Uploading..." : "Gallery"}
         </label>
       </div>
+
+      <p className="text-[11px] text-slate-400">Videos are limited to {MAX_VIDEO_SECONDS} seconds.</p>
 
       {uploading && (
         <div className="w-full bg-slate-200 rounded-full h-1.5">
