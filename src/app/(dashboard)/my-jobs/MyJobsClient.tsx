@@ -28,10 +28,10 @@ const serviceLabels: Record<string,string> = {
   real_estate: "Real Estate", day_off: "Day Off", service_call: "Service Call",
   limited_termite_inspection: "Limited Termite Inspection", soil_treatment: "Soil Treatment",
   call_termites: "Call Termites", tick_treatment: "Tick Treatment",
-   personal_reminder: "Personal Reminder", personal_day: "Personal Day", birthday_reminder: "Birthday Reminder",
-   
+  personal_reminder: "Personal Reminder", personal_day: "Personal Day", birthday_reminder: "Birthday Reminder",
+
 }
-}
+
 
 interface JobCardProps {
   job: any
