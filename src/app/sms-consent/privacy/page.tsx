@@ -1,54 +1,77 @@
 export default function PrivacyPage() {
   return (
-    <div className="min-h-screen bg-slate-50 p-6">
-      <div className="max-w-2xl mx-auto bg-white rounded-2xl shadow-sm border border-slate-200 p-8">
-        <div className="text-center mb-8">
-          <img src="/logo.png" alt="Impressive Exterminating" className="h-16 mx-auto mb-4 object-contain" />
-          <h1 className="text-2xl font-bold text-slate-900">SMS Privacy Policy</h1>
-          <p className="text-sm text-slate-500 mt-1">Impressive Exterminating · Last updated: August 2026</p>
-        </div>
+    <div className="min-h-screen bg-gray-50 py-12 px-4">
+      <div className="max-w-2xl mx-auto bg-white rounded-lg shadow p-8">
+        <h1 className="text-2xl font-bold mb-2">SMS Privacy Policy</h1>
+        <p className="text-sm text-gray-500 mb-6">Last updated: October 2026</p>
 
-        <div className="space-y-6 text-sm text-slate-600 leading-relaxed">
-          <section>
-            <h2 className="font-bold text-slate-800 mb-2">1. Information We Collect</h2>
-            <p>When you opt in to SMS notifications, we collect your mobile phone number, the date and time of your consent, the source of your consent (web form or SMS reply), and the version of the disclosure you accepted.</p>
-          </section>
+        <p className="mb-6 text-gray-700">
+          This Privacy Policy describes how{" "}
+          <strong>Hugo De la Rosa</strong>, doing business as{" "}
+          <strong>Computel</strong>, handles information collected through
+          the SMS messaging program it operates on behalf of its client{" "}
+          <strong>Impressive Exterminating</strong>, a pest control service
+          company.
+        </p>
 
-          <section>
-            <h2 className="font-bold text-slate-800 mb-2">2. How We Use Your Information</h2>
-            <p>Your mobile phone number is used solely to send operational SMS notifications related to job assignments, schedule changes, and operational reminders for Impressive Exterminating. We do not use your phone number for marketing or promotional purposes.</p>
-          </section>
+        <h2 className="text-lg font-semibold mt-6 mb-2">Information We Collect</h2>
+        <p className="mb-4 text-gray-700">
+          When you opt in, we collect your mobile phone number, the date
+          and time of your consent, the source of your consent (web form),
+          and the version of this disclosure you agreed to.
+        </p>
 
-          <section>
-            <h2 className="font-bold text-slate-800 mb-2">3. No Sharing with Third Parties</h2>
-            <p>Your mobile phone number and consent information are never sold, rented, or shared with third parties for their own marketing purposes. Your information is used exclusively by Impressive Exterminating to operate this SMS notification program, and by our service providers (such as our messaging platform) solely to deliver these messages.</p>
-          </section>
+        <h2 className="text-lg font-semibold mt-6 mb-2">How We Use Your Information</h2>
+        <p className="mb-4 text-gray-700">
+          Your phone number is used solely to send operational SMS messages
+          on behalf of Impressive Exterminating — including job
+          assignments, schedule changes, and operational reminders. We do
+          not use your phone number for marketing or promotional messages.
+        </p>
 
-          <section>
-            <h2 className="font-bold text-slate-800 mb-2">4. Data Retention</h2>
-            <p>We retain your consent records, including historical opt-outs and re-consents, for as long as needed to maintain an accurate audit trail and comply with applicable messaging regulations.</p>
-          </section>
+        <h2 className="text-lg font-semibold mt-6 mb-2">No Sharing with Third Parties</h2>
+        <p className="mb-4 text-gray-700">
+          Hugo De la Rosa (Computel) does not sell, rent, or share your
+          mobile phone number or SMS consent information with third
+          parties or affiliates for their own marketing purposes. Mobile
+          opt-in data and consent are never shared with third parties for
+          marketing purposes.
+        </p>
 
-          <section>
-            <h2 className="font-bold text-slate-800 mb-2">5. Your Choices</h2>
-            <p>You may withdraw your consent at any time by replying <strong>STOP</strong> to any message. You may provide new consent at any time by replying <strong>START</strong> or by submitting the consent form again. Consent to receive SMS messages is never a condition of employment.</p>
-          </section>
+        <h2 className="text-lg font-semibold mt-6 mb-2">Data Retention</h2>
+        <p className="mb-4 text-gray-700">
+          We retain consent records, including historical opt-outs and
+          re-consent, for as long as necessary to maintain an accurate
+          audit trail and to comply with applicable regulations.
+        </p>
 
-          <section>
-            <h2 className="font-bold text-slate-800 mb-2">6. Data Security</h2>
-            <p>Your information is stored securely and access is restricted to authorized personnel and systems required to operate this notification program.</p>
-          </section>
+        <h2 className="text-lg font-semibold mt-6 mb-2">Your Choices</h2>
+        <p className="mb-4 text-gray-700">
+          You may reply <strong>STOP</strong> at any time to opt out of
+          SMS messages, or <strong>HELP</strong> for assistance. Consent to
+          receive SMS messages is never a condition of employment or of
+          receiving any service.
+        </p>
 
-          <section>
-            <h2 className="font-bold text-slate-800 mb-2">7. Contact</h2>
-            <p>Impressive Exterminating<br />1030 N. Mountain Ave #319<br />Ontario, CA 91762<br />(951) 279-3100</p>
-          </section>
+        <h2 className="text-lg font-semibold mt-6 mb-2">Data Security</h2>
+        <p className="mb-4 text-gray-700">
+          We maintain reasonable administrative, technical, and physical
+          safeguards to protect your information from unauthorized access,
+          use, or disclosure.
+        </p>
 
-          <div className="pt-4 border-t border-slate-100 flex gap-4 text-xs text-center">
-            <a href="/sms-consent/terms" className="flex-1 text-blue-600 hover:underline">Terms &amp; Conditions</a>
-            <a href="/sms-consent" className="flex-1 text-blue-600 hover:underline">SMS Consent</a>
-          </div>
-        </div>
+        <h2 className="text-lg font-semibold mt-6 mb-2">Contact Us</h2>
+        <p className="mb-2 text-gray-700">
+          Hugo De la Rosa (Computel), on behalf of Impressive Exterminating
+        </p>
+        <p className="mb-2 text-gray-700">Email: computel4554@gmail.com</p>
+        <p className="mb-2 text-gray-700">
+          For program terms, see our{" "}
+          <a href="/sms-consent/terms" className="text-blue-600 underline">
+            Terms &amp; Conditions
+          </a>
+          .
+        </p>
       </div>
     </div>
   )
