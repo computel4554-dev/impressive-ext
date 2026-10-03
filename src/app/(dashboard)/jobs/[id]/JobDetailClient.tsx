@@ -39,6 +39,9 @@ const serviceTypes = [
   { value: "soil_treatment", label: "Soil Treatment",  color: "#16A34A" },
   { value: "call_termites",  label: "Call Termites",   color: "#92400E" },
   { value: "tick_treatment", label: "Tick Treatment",  color: "#7C3AED" },
+  { value: "personal_reminder", label: "Personal Reminder", color: "#4F46E5" },
+  { value: "personal_day",      label: "Personal Day",      color: "#DB2777" },
+  { value: "birthday_reminder", label: "Birthday Reminder", color: "#D97706" },
   
 ]
 

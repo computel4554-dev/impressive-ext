@@ -29,10 +29,11 @@
  service_call:   "Service Call",
  limited_termite_inspection: "Limited Termite Inspection",
  soil_treatment: "Soil Treatment",
- call_termites:  "Personal Reminder",
+ call_termites:  "Call Termites",
  tick_treatment: "Tick Treatment",
  personal_day:      "Personal Day",
  birthday_reminder: "Birthday Reminder",
+ personal_reminder: "Personal Reminder",
 
 
 }
@@ -68,10 +69,11 @@ export const serviceEmojis: Record<string,string> = {
   service_call:   "📞",
   limited_termite_inspection: "🐜",
   soil_treatment: "🌱",
-  call_termites:  "📌",
+  call_termites:  "📞",
   tick_treatment: "🕷️",
   personal_day:      "🌴",
   birthday_reminder: "🎂",
+  personal_reminder: "📌",
 
 }
 
@@ -110,6 +112,7 @@ export const serviceColors: Record<string,string> = {
   tick_treatment: "#7C3AED",
   personal_day:      "#DB2777",
   birthday_reminder: "#D97706",
+  personal_reminder: "#4F46E5",
 
 }
 
@@ -148,5 +151,6 @@ export const serviceColorsBg: Record<string,string> = {
   tick_treatment: "bg-purple-100 border-purple-500 text-purple-900",
   personal_day:      "bg-pink-100 border-pink-500 text-pink-900",
   birthday_reminder: "bg-yellow-100 border-yellow-500 text-yellow-900",
+  personal_reminder: "bg-indigo-100 border-indigo-500 text-indigo-900",
 
 }
