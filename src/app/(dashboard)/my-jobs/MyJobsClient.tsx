@@ -81,7 +81,7 @@ function JobCard({
               <p className="font-bold text-slate-900 text-lg leading-tight">{customer?.name}</p>
               {isCompleted && <CheckCircle2 className="h-5 w-5 text-green-500 shrink-0" />}
             </div>
-            <p className="text-sm text-slate-500">{serviceLabels[job.service_type] || job.service_type}</p>
+            <p className="text-sm text-slate-500">{(job.service_types?.length ? job.service_types : [job.service_type]).map((s: string) => serviceLabels[s] || s).join(", ")}</p>
             <div className="flex items-center gap-2 mt-2 flex-wrap">
               <span className={"px-2.5 py-1 rounded-full text-xs font-semibold " + (statusColor[currentStatus] || "bg-slate-100 text-slate-500")}>
                 {currentStatus?.replace(/_/g, " ")}

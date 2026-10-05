@@ -205,7 +205,7 @@ export default async function SchedulePage({
         </p>
         {height > 32 && (
           <p className="text-xs opacity-85 truncate leading-tight">
-            {formatTime(job.scheduled_at)} · {serviceLabels[job.service_type] || job.service_type}
+            {formatTime(job.scheduled_at)} · {(job.service_types?.length ? job.service_types : [job.service_type]).map((s: string) => serviceLabels[s] || s).join(", ")}
           </p>
         )}
         {height > 48 && (job.technicians as any)?.users?.full_name && (

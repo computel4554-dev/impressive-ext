@@ -36,7 +36,7 @@ export default async function JobsPage({
 
   let query = supabase
     .from("jobs")
-    .select("id,job_number,status,service_type,scheduled_at,priority,customers(name),technicians(users(full_name))")
+    .select("id,job_number,status,service_type,service_types,scheduled_at,priority,customers(name),technicians(users(full_name))")
     .order("scheduled_at", { ascending: false })
     .limit(100)
 
@@ -144,7 +144,7 @@ export default async function JobsPage({
                   </Link>
                 </td>
                 <td className="px-5 py-3 font-medium text-slate-800">{j.customers?.name || "—"}</td>
-                <td className="px-5 py-3 text-slate-600">{serviceLabels[j.service_type] || j.service_type}</td>
+                <td className="px-5 py-3 text-slate-600">{(j.service_types?.length ? j.service_types : [j.service_type]).map((s: string) => serviceLabels[s] || s).join(", ")}</td>
                 <td className="px-5 py-3 text-slate-500">
                   {j.scheduled_at ? new Date(j.scheduled_at).toLocaleDateString("en-US",{
                     month:"short", day:"numeric", year:"numeric", timeZone:"America/Los_Angeles"
