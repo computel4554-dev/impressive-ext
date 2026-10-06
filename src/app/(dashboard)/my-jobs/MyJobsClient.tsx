@@ -410,12 +410,14 @@ export default function MyJobsClient({ jobs, technicianId, userName, customerRes
         </div>
       )}
 
-      {historyJobs.length > 0 && (
-        <div className="space-y-3">
-          <h2 className="text-xs font-bold text-slate-400 uppercase tracking-wide">History — Last 15 Days</h2>
-          {renderJobs(historyJobs)}
-        </div>
-      )}
+      <div className="space-y-3">
+  <h2 className="text-xs font-bold text-slate-400 uppercase tracking-wide">History — Last 15 Days</h2>
+  {historyJobs.length > 0 ? (
+    renderJobs(historyJobs)
+  ) : (
+    <p className="text-sm text-slate-400 py-4 text-center">No jobs in the last 15 days yet.</p>
+  )}
+</div>
 
       {jobs.length === 0 && !searchQuery && (
         <div className="text-center py-16 text-slate-400">
