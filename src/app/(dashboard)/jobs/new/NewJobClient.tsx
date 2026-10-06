@@ -38,7 +38,7 @@ const serviceTypes = [
   { value: "personal_reminder", label: "Personal Reminder", color: "#4F46E5" },
   { value: "personal_day",      label: "Personal Day",      color: "#DB2777" },
   { value: "birthday_reminder", label: "Birthday Reminder", color: "#D97706" },
-
+  { value: "second_opinion_termite_estimate", label: "Second Opinion Termite Estimate", color: "#E11D48" },
 ]
 
 const realEstateSubtypes = [

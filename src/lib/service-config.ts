@@ -34,8 +34,7 @@
  personal_day:      "Personal Day",
  birthday_reminder: "Birthday Reminder",
  personal_reminder: "Personal Reminder",
-
-
+  second_opinion_termite_estimate: "Second Opinion Termite Estimate",
 }
 
 export const serviceEmojis: Record<string,string> = {
@@ -74,7 +73,7 @@ export const serviceEmojis: Record<string,string> = {
   personal_day:      "🌴",
   birthday_reminder: "🎂",
   personal_reminder: "📌",
-
+  second_opinion_termite_estimate: "📋",
 }
 
 export const serviceColors: Record<string,string> = {
@@ -113,7 +112,7 @@ export const serviceColors: Record<string,string> = {
   personal_day:      "#DB2777",
   birthday_reminder: "#D97706",
   personal_reminder: "#4F46E5",
-
+  second_opinion_termite_estimate: "#E11D48",
 }
 
 export const serviceColorsBg: Record<string,string> = {
@@ -152,5 +151,5 @@ export const serviceColorsBg: Record<string,string> = {
   personal_day:      "bg-pink-100 border-pink-500 text-pink-900",
   birthday_reminder: "bg-yellow-100 border-yellow-500 text-yellow-900",
   personal_reminder: "bg-indigo-100 border-indigo-500 text-indigo-900",
-
+  second_opinion_termite_estimate: "bg-rose-100 border-rose-500 text-rose-900",
 }
