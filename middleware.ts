@@ -23,11 +23,12 @@ export async function middleware(request: NextRequest) {
 
   const { data: { user } } = await supabase.auth.getUser()
 
-  const isLoginPage = request.nextUrl.pathname === "/login"
-  const isPublicPath = request.nextUrl.pathname.startsWith("/_next") ||
-    request.nextUrl.pathname.startsWith("/api") ||
-    request.nextUrl.pathname.startsWith("/sms-consent") ||
-    request.nextUrl.pathname === "/favicon.ico"
+  const path = request.nextUrl.pathname
+  const isLoginPage = path === "/login"
+  const isPublicPath = path.startsWith("/_next") ||
+    path.startsWith("/api") ||
+    path.startsWith("/sms-consent") ||
+    path === "/favicon.ico"
 
   if (isPublicPath) return supabaseResponse
 
@@ -37,10 +38,29 @@ export async function middleware(request: NextRequest) {
     return NextResponse.redirect(url)
   }
 
-  if (user && isLoginPage) {
-    const url = request.nextUrl.clone()
-    url.pathname = "/dashboard"
-    return NextResponse.redirect(url)
+  if (user) {
+    // Rol del usuario. Si no se puede leer, se trata como tecnico (minimo acceso).
+    const { data: row } = await supabase
+      .from("users")
+      .select("role")
+      .eq("auth_id", user.id)
+      .single()
+    const role = row?.role || "technician"
+    const isTechnician = role === "technician"
+    const home = isTechnician ? "/my-jobs" : "/dashboard"
+
+    if (isLoginPage || path === "/") {
+      const url = request.nextUrl.clone()
+      url.pathname = home
+      return NextResponse.redirect(url)
+    }
+
+    // Los tecnicos solo pueden usar /my-jobs
+    if (isTechnician && !path.startsWith("/my-jobs") && !path.startsWith("/customers/")) {
+      const url = request.nextUrl.clone()
+      url.pathname = "/my-jobs"
+      return NextResponse.redirect(url)
+    }
   }
 
   return supabaseResponse
