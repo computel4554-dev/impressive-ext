@@ -2,6 +2,7 @@
 import { createAdminClient } from "@/lib/supabase/admin"
 import { syncJobToCalendar } from "@/lib/google-calendar"
 import { sendSMS, jobAssignedMessage } from "@/lib/sms"
+import { requireRole } from "@/lib/api-auth"
 
 export async function POST(request: NextRequest) {
   try {
