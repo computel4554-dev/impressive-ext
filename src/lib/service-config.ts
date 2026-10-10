@@ -35,6 +35,7 @@
  birthday_reminder: "Birthday Reminder",
  personal_reminder: "Personal Reminder",
   second_opinion_termite_estimate: "Second Opinion Termite Estimate",
+  under_warranty_service_call: "Under Warranty Service Call",
 }
 
 export const serviceEmojis: Record<string,string> = {
@@ -74,6 +75,7 @@ export const serviceEmojis: Record<string,string> = {
   birthday_reminder: "🎂",
   personal_reminder: "📌",
   second_opinion_termite_estimate: "📋",
+  under_warranty_service_call: "📋",
 }
 
 export const serviceColors: Record<string,string> = {
@@ -113,6 +115,7 @@ export const serviceColors: Record<string,string> = {
   birthday_reminder: "#D97706",
   personal_reminder: "#4F46E5",
   second_opinion_termite_estimate: "#E11D48",
+  under_warranty_service_call: "#0891B2",
 }
 
 export const serviceColorsBg: Record<string,string> = {
@@ -152,4 +155,5 @@ export const serviceColorsBg: Record<string,string> = {
   birthday_reminder: "bg-yellow-100 border-yellow-500 text-yellow-900",
   personal_reminder: "bg-indigo-100 border-indigo-500 text-indigo-900",
   second_opinion_termite_estimate: "bg-rose-100 border-rose-500 text-rose-900",
+  under_warranty_service_call: "bg-cyan-100 border-cyan-500 text-cyan-900",
 }

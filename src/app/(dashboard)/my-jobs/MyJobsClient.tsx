@@ -30,6 +30,7 @@ const serviceLabels: Record<string,string> = {
   call_termites: "Call Termites", tick_treatment: "Tick Treatment",
   personal_reminder: "Personal Reminder", personal_day: "Personal Day", birthday_reminder: "Birthday Reminder",
   second_opinion_termite_estimate: "Second Opinion Termite Estimate",
+  under_warranty_service_call: "Under Warranty Service Call",
 }
 
 
