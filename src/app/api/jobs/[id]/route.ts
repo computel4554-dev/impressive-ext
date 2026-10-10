@@ -61,15 +61,26 @@ export async function PATCH(request: NextRequest, { params }: { params: { id: st
     const supabase = createAdminClient()
     const body = await request.json()
     const { status, technician_id, office_notes, scheduled_at, estimated_duration_min, technician_notes, service_type, amount_collected } = body
-
+        if (status === "completed" && (auth as any).profile?.role === "technician") {
+      const { count } = await supabase
+        .from("job_materials")
+        .select("id", { count: "exact", head: true })
+        .eq("job_id", params.id)
+      if (!count) {
+        return NextResponse.json({ error: "Materials required before completing this job" }, { status: 400 })
+      }
+    }
     const { data: currentJob } = await supabase
       .from("jobs")
-      .select("technician_id, scheduled_at, job_number, gcal_event_id, service_type, customer_id, property_id, customers(name), customer_properties(address), technician:technicians(users(full_name))")
+      .select("status, technician_id, scheduled_at, job_number, gcal_event_id, service_type, customer_id, property_id, customers(name), customer_properties(address), technician:technicians(users(full_name))")
       .eq("id", params.id)
       .single()
 
     const previousStatus = currentJob?.status
-    const updateData: any = { status, technician_id: technician_id || null, office_notes }
+        const updateData: any = {}
+    if (status !== undefined) updateData.status = status
+    if ("technician_id" in body) updateData.technician_id = technician_id || null
+    if (office_notes !== undefined) updateData.office_notes = office_notes
     if (scheduled_at) updateData.scheduled_at = scheduled_at
     if (estimated_duration_min) updateData.estimated_duration_min = parseInt(estimated_duration_min)
     if (technician_notes) updateData.technician_notes = technician_notes

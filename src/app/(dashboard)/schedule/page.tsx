@@ -144,7 +144,7 @@ export default async function SchedulePage({
 
   const { data: jobs } = await supabase
     .from("jobs")
-    .select("id,job_number,status,service_type,service_types,scheduled_at,estimated_duration_min,customers(name),technicians(users(full_name))")
+    .select("id,job_number,status,service_type,service_types,scheduled_at,estimated_duration_min,customers(name),customer_properties(city),technicians(users(full_name))")
     .gte("scheduled_at", queryFrom)
     .lte("scheduled_at", queryTo)
     .neq("status", "cancelled")
@@ -205,7 +205,7 @@ export default async function SchedulePage({
         </p>
         {height > 32 && (
           <p className="text-xs opacity-85 truncate leading-tight">
-            {formatTime(job.scheduled_at)} · {(job.service_types?.length ? job.service_types : [job.service_type]).map((s: string) => serviceLabels[s] || s).join(", ")}
+            {formatTime(job.scheduled_at)}{(job.customer_properties as any)?.city ? " · " + (job.customer_properties as any).city : ""} · {(job.service_types?.length ? job.service_types : [job.service_type]).map((s: string) => serviceLabels[s] || s).join(", ")}
           </p>
         )}
         {height > 48 && (job.technicians as any)?.users?.full_name && (
@@ -225,7 +225,7 @@ export default async function SchedulePage({
       <a href={"/jobs/" + job.id}
         className="block rounded-md px-2 py-1 text-white text-xs font-semibold truncate hover:opacity-90 mb-1"
         style={{ background: color }}>
-        {emoji} {(job.customers as any)?.name} · {d}d
+        {emoji} {(job.customers as any)?.name}{(job.customer_properties as any)?.city ? " · " + (job.customer_properties as any).city : ""} · {d}d
       </a>
     )
   }

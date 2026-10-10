@@ -3,7 +3,7 @@ import { useState, useCallback } from "react"
 import { MapPin, Phone, CheckCircle2, ChevronDown, ChevronUp, Search, DollarSign } from "lucide-react"
 import { PhotoUpload } from "./PhotoUpload"
 import Link from "next/link"
-
+import { MaterialsSection } from "../jobs/[id]/MaterialsSection"
 const statusColor: Record<string,string> = {
   scheduled:   "bg-blue-100 text-blue-700",
   in_progress: "bg-indigo-100 text-indigo-700",
@@ -59,7 +59,7 @@ function JobCard({
   const property = job.customer_properties as any
   const isCompleted = currentStatus === "completed"
   const hasAmount = job.amount_to_collect && Number(job.amount_to_collect) > 0
-
+  const [materialsDone, setMaterialsDone] = useState(false)
   const scheduledDate = job.scheduled_at ? new Date(job.scheduled_at) : null
   const time = scheduledDate
     ? scheduledDate.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", timeZone: "America/Los_Angeles" })
@@ -175,6 +175,15 @@ function JobCard({
             <label className="block text-xs font-semibold text-slate-500 uppercase tracking-wide mb-1.5">Photos</label>
             <PhotoUpload jobId={job.id} />
           </div>
+          
+          {(currentStatus === "in_progress" || isCompleted) && (
+            <div>
+              <label className="block text-xs font-semibold text-slate-500 uppercase tracking-wide mb-1.5">
+                Materials {currentStatus === "in_progress" && <span className="text-red-500">*</span>}
+              </label>
+              <MaterialsSection jobId={job.id} onStatusChange={setMaterialsDone} />
+            </div>
+          )}
 
           <div>
             <label className="block text-xs font-semibold text-slate-500 uppercase tracking-wide mb-1.5">Your Notes</label>
@@ -191,12 +200,19 @@ function JobCard({
                 {saving ? "Updating..." : "📍 Check In — Start Job"}
               </button>
             )}
-            {currentStatus === "in_progress" && (
-              <button onClick={onComplete} disabled={saving}
-                className="flex-1 py-3 rounded-xl text-sm font-bold text-white"
-                style={{ background: "#16a34a", opacity: saving ? 0.7 : 1 }}>
-                {saving ? "Saving..." : "✅ Mark as Complete"}
-              </button>
+                        {currentStatus === "in_progress" && (
+              <div className="flex-1">
+                <button onClick={onComplete} disabled={saving || !materialsDone}
+                  className="w-full py-3 rounded-xl text-sm font-bold text-white"
+                  style={{ background: "#16a34a", opacity: (saving || !materialsDone) ? 0.5 : 1 }}>
+                  {saving ? "Saving..." : "✅ Mark as Complete"}
+                </button>
+                {!materialsDone && (
+                  <p className="text-xs text-amber-600 font-semibold mt-1.5 text-center">
+                    Save the materials used (or &quot;No material used&quot;) to complete this job.
+                  </p>
+                )}
+              </div>
             )}
           </div>
 
