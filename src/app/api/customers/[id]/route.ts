@@ -1,7 +1,10 @@
 import { NextRequest, NextResponse } from "next/server"
 import { createAdminClient } from "@/lib/supabase/admin"
+import { requireRole } from "@/lib/api-auth"
 
 export async function PATCH(request: NextRequest, { params }: { params: { id: string } }) {
+  const auth = await requireRole(["owner","dispatcher"])
+  if (auth.error) return auth.error
   try {
     const supabase = createAdminClient()
     const body = await request.json()
@@ -56,6 +59,8 @@ export async function PATCH(request: NextRequest, { params }: { params: { id: st
 }
 
 export async function DELETE(request: NextRequest, { params }: { params: { id: string } }) {
+  const auth = await requireRole(["owner","dispatcher"])
+  if (auth.error) return auth.error
   try {
     const supabase = createAdminClient()
 

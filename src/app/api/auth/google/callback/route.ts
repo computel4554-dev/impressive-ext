@@ -1,7 +1,10 @@
 import { NextRequest, NextResponse } from "next/server"
 import { createAdminClient } from "@/lib/supabase/admin"
+import { requireRole } from "@/lib/api-auth"
 
 export async function GET(request: NextRequest) {
+  const auth = await requireRole(["owner"])
+  if (auth.error) return auth.error
   const code = request.nextUrl.searchParams.get("code")
   const error = request.nextUrl.searchParams.get("error")
 

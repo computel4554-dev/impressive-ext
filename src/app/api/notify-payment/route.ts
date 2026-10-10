@@ -1,8 +1,11 @@
 import { NextRequest, NextResponse } from "next/server"
 import { createAdminClient } from "@/lib/supabase/admin"
 import { sendSMS, paymentPendingMessage } from "@/lib/sms"
+import { requireRole } from "@/lib/api-auth"
 
 export async function POST(request: NextRequest) {
+  const auth = await requireRole(["owner","dispatcher","technician"])
+  if (auth.error) return auth.error
   try {
     const supabase = createAdminClient()
     const { job_id, technician_name } = await request.json()

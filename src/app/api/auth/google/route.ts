@@ -1,6 +1,9 @@
 import { NextResponse } from "next/server"
+import { requireRole } from "@/lib/api-auth"
 
 export async function GET() {
+  const auth = await requireRole(["owner"])
+  if (auth.error) return auth.error
   const clientId = process.env.GOOGLE_CLIENT_ID
   const redirectUri = `${process.env.NEXT_PUBLIC_APP_URL}/api/auth/google/callback`
 

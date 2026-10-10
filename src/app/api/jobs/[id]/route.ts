@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server"
 import { createAdminClient } from "@/lib/supabase/admin"
 import { sendSMS, jobRescheduledMessage, jobAssignedMessage } from "@/lib/sms"
 import { syncJobToCalendar } from "@/lib/google-calendar"
+import { requireRole } from "@/lib/api-auth"
 
 async function createFollowUpJob(
   supabase: any,
@@ -54,6 +55,8 @@ async function createFollowUpJob(
 }
 
 export async function PATCH(request: NextRequest, { params }: { params: { id: string } }) {
+  const auth = await requireRole(["owner","dispatcher","technician"])
+  if (auth.error) return auth.error
   try {
     const supabase = createAdminClient()
     const body = await request.json()
@@ -201,6 +204,8 @@ export async function PATCH(request: NextRequest, { params }: { params: { id: st
   }
 }
 export async function DELETE(request: NextRequest, { params }: { params: { id: string } }) {
+  const auth = await requireRole(["owner","dispatcher"])
+  if (auth.error) return auth.error
   try {
     const supabase = createAdminClient()
     await supabase.from("attachments").delete().eq("job_id", params.id)

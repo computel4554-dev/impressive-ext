@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server"
 import { createAdminClient } from "@/lib/supabase/admin"
+import { requireRole } from "@/lib/api-auth"
 
 const serviceLabels: Record<string,string> = {
   pest_control: "Pest Control", termite_inspection: "Termite Inspection",
@@ -21,6 +22,8 @@ const MONTHS = ["January","February","March","April","May","June",
   "July","August","September","October","November","December"]
 
 export async function GET(request: NextRequest) {
+  const auth = await requireRole(["owner","dispatcher"])
+  if (auth.error) return auth.error
   try {
     const supabase = createAdminClient()
     const { searchParams } = request.nextUrl

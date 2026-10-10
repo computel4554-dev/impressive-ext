@@ -1,8 +1,11 @@
 import { NextRequest, NextResponse } from "next/server"
 import { createAdminClient } from "@/lib/supabase/admin"
+import { requireRole } from "@/lib/api-auth"
 
 // GET all addresses for a customer
 export async function GET(request: NextRequest, { params }: { params: { id: string } }) {
+  const auth = await requireRole(["owner","dispatcher","technician"])
+  if (auth.error) return auth.error
   try {
     const supabase = createAdminClient()
     const { data } = await supabase
@@ -18,6 +21,8 @@ export async function GET(request: NextRequest, { params }: { params: { id: stri
 
 // POST add new address
 export async function POST(request: NextRequest, { params }: { params: { id: string } }) {
+  const auth = await requireRole(["owner","dispatcher"])
+  if (auth.error) return auth.error
   try {
     const supabase = createAdminClient()
     const body = await request.json()
@@ -54,6 +59,8 @@ export async function POST(request: NextRequest, { params }: { params: { id: str
 
 // DELETE an address
 export async function DELETE(request: NextRequest, { params }: { params: { id: string } }) {
+  const auth = await requireRole(["owner","dispatcher"])
+  if (auth.error) return auth.error
   try {
     const supabase = createAdminClient()
     const url = new URL(request.url)
