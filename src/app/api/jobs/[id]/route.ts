@@ -3,30 +3,33 @@ import { createAdminClient } from "@/lib/supabase/admin"
 import { sendSMS, jobRescheduledMessage, jobAssignedMessage } from "@/lib/sms"
 import { syncJobToCalendar } from "@/lib/google-calendar"
 import { requireRole } from "@/lib/api-auth"
-
+import { addDaysLA } from "@/lib/la-time"
 async function createFollowUpJob(
   supabase: any,
   currentJob: any,
   daysAhead: number,
   serviceType: string,
-  notes: string
+  notes: string,
+  baseDate?: Date
 ) {
   try {
-    const followUpDate = new Date(currentJob.scheduled_at || new Date())
-    followUpDate.setDate(followUpDate.getDate() + daysAhead)
-    followUpDate.setHours(8, 0, 0, 0)
+    const base = baseDate || new Date(currentJob.scheduled_at || new Date())
+    const followUpDate = addDaysLA(base, daysAhead, 8, 0)
 
-    const { data: newJob } = await supabase.from("jobs").insert({
+    const { data: newJob, error } = await supabase.from("jobs").insert({
       customer_id: currentJob.customer_id,
       property_id: currentJob.property_id,
       technician_id: currentJob.technician_id,
       service_type: serviceType,
+      service_types: [serviceType],
       status: "scheduled",
       priority: "normal",
       scheduled_at: followUpDate.toISOString(),
       estimated_duration_min: 60,
       office_notes: notes,
     }).select("id,job_number").single()
+
+    if (error) console.error("Follow-up insert error:", error.message)
 
     if (newJob) {
       // Sync to Google Calendar
@@ -72,7 +75,7 @@ export async function PATCH(request: NextRequest, { params }: { params: { id: st
     }
     const { data: currentJob } = await supabase
       .from("jobs")
-      .select("status, technician_id, scheduled_at, job_number, gcal_event_id, service_type, customer_id, property_id, customers(name), customer_properties(address), technician:technicians(users(full_name))")
+      .select("status, service_types, technician_id, scheduled_at, job_number, gcal_event_id, service_type, customer_id, property_id, customers(name), customer_properties(address), technician:technicians(users(full_name))")
       .eq("id", params.id)
       .single()
 
@@ -98,58 +101,72 @@ export async function PATCH(request: NextRequest, { params }: { params: { id: st
 
     // ── AUTO FOLLOW-UP JOBS ──────────────────────────────────
     if (status === "completed" && previousStatus !== "completed") {
-  // Check if follow-up already exists to avoid duplicates
-  const followUpDateRodents = new Date(currentJob?.scheduled_at || new Date())
-  followUpDateRodents.setDate(followUpDateRodents.getDate() + 4)
-  const followUpDatePest = new Date(currentJob?.scheduled_at || new Date())
-  followUpDatePest.setDate(followUpDatePest.getDate() + 180)
+      const jobNumber = currentJob?.job_number || ""
+      const completedTypes: string[] = body.service_types?.length
+        ? body.service_types
+        : (currentJob?.service_types?.length ? currentJob.service_types : [finalServiceType])
+      const baseJob = { ...currentJob, technician_id: technician_id || currentJob?.technician_id }
+      const now = new Date()
 
-  if (finalServiceType === "rodents") {
-    // Check if follow-up already exists
-    const { data: existing } = await supabase
-      .from("jobs")
-      .select("id")
-      .eq("customer_id", currentJob?.customer_id)
-      .eq("service_type", "rodents")
-      .gte("scheduled_at", new Date(currentJob?.scheduled_at || new Date()).toISOString())
-      .neq("id", params.id)
-      .limit(1)
+      // Rodents -> 1 Rodent Follow Up, 4 dias despues
+      if (completedTypes.includes("rodents")) {
+        const { data: existing } = await supabase
+          .from("jobs")
+          .select("id")
+          .eq("customer_id", currentJob?.customer_id)
+          .eq("service_type", "rodent_follow_up")
+          .ilike("office_notes", `%4-day follow-up from job ${jobNumber}%`)
+          .limit(1)
 
-    if (!existing || existing.length === 0) {
-      await createFollowUpJob(
-        supabase,
-        { ...currentJob, technician_id: technician_id || currentJob?.technician_id },
-        4,
-        "rodents",
-        `Auto follow-up from job ${currentJob?.job_number}. Check rodent bait stations and activity.`
-      )
+        if (!existing || existing.length === 0) {
+          await createFollowUpJob(
+            supabase, baseJob, 4, "rodent_follow_up",
+            `Auto 4-day follow-up from job ${jobNumber} (Rodents).`, now
+          )
+        }
+      }
+
+      // Rodents 3 -> 3 Rodent Follow Up, a +7, +14 y +21 dias
+      if (completedTypes.includes("rodents_3")) {
+        const { data: existing } = await supabase
+          .from("jobs")
+          .select("id")
+          .eq("customer_id", currentJob?.customer_id)
+          .ilike("office_notes", `%Rodents 3 follow-up%from job ${jobNumber}%`)
+          .limit(1)
+
+        if (!existing || existing.length === 0) {
+          const offsets = [7, 14, 21]
+          for (let i = 0; i < offsets.length; i++) {
+            await createFollowUpJob(
+              supabase, baseJob, offsets[i], "rodent_follow_up",
+              `Auto Rodents 3 follow-up ${i + 1} of 3 from job ${jobNumber}.`, now
+            )
+          }
+        }
+      }
+
+      // Pest control -> seguimiento a los 6 meses (sin cambios)
+      if (finalServiceType === "pest_control") {
+        const sixMonthsLater = new Date(currentJob?.scheduled_at || now)
+        sixMonthsLater.setDate(sixMonthsLater.getDate() + 160)
+        const { data: existing } = await supabase
+          .from("jobs")
+          .select("id")
+          .eq("customer_id", currentJob?.customer_id)
+          .eq("service_type", "pest_control")
+          .gte("scheduled_at", sixMonthsLater.toISOString())
+          .neq("id", params.id)
+          .limit(1)
+
+        if (!existing || existing.length === 0) {
+          await createFollowUpJob(
+            supabase, baseJob, 180, "pest_control",
+            `6-month follow-up from job ${jobNumber}. Semi-annual pest control service.`
+          )
+        }
+      }
     }
-  }
-
-  if (finalServiceType === "pest_control") {
-    // Check if follow-up already exists
-    const sixMonthsLater = new Date(currentJob?.scheduled_at || new Date())
-    sixMonthsLater.setDate(sixMonthsLater.getDate() + 160)
-    const { data: existing } = await supabase
-      .from("jobs")
-      .select("id")
-      .eq("customer_id", currentJob?.customer_id)
-      .eq("service_type", "pest_control")
-      .gte("scheduled_at", sixMonthsLater.toISOString())
-      .neq("id", params.id)
-      .limit(1)
-
-    if (!existing || existing.length === 0) {
-      await createFollowUpJob(
-        supabase,
-        { ...currentJob, technician_id: technician_id || currentJob?.technician_id },
-        180,
-        "pest_control",
-        `6-month follow-up from job ${currentJob?.job_number}. Semi-annual pest control service.`
-      )
-    }
-  }
-}
 
     // ── GOOGLE CALENDAR SYNC ─────────────────────────────────
     const newScheduledAt = scheduled_at || currentJob?.scheduled_at

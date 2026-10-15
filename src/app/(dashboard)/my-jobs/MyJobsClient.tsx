@@ -31,6 +31,8 @@ const serviceLabels: Record<string,string> = {
   personal_reminder: "Personal Reminder", personal_day: "Personal Day", birthday_reminder: "Birthday Reminder",
   second_opinion_termite_estimate: "Second Opinion Termite Estimate",
   under_warranty_service_call: "Under Warranty Service Call",
+  rodents_3: "Rodents 3",
+  rodents_cleaning_sanitizing: "Rodents Cleaning/Sanitizing",
 }
 
 

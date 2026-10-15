@@ -36,6 +36,8 @@
  personal_reminder: "Personal Reminder",
   second_opinion_termite_estimate: "Second Opinion Termite Estimate",
   under_warranty_service_call: "Under Warranty Service Call",
+  rodents_3: "Rodents 3",
+  rodents_cleaning_sanitizing: "Rodents Cleaning/Sanitizing",
 }
 
 export const serviceEmojis: Record<string,string> = {
@@ -76,6 +78,8 @@ export const serviceEmojis: Record<string,string> = {
   personal_reminder: "📌",
   second_opinion_termite_estimate: "📋",
   under_warranty_service_call: "📋",
+  rodents_3: "📋",
+  rodents_cleaning_sanitizing: "📋",
 }
 
 export const serviceColors: Record<string,string> = {
@@ -116,6 +120,8 @@ export const serviceColors: Record<string,string> = {
   personal_reminder: "#4F46E5",
   second_opinion_termite_estimate: "#E11D48",
   under_warranty_service_call: "#0891B2",
+  rodents_3: "#EA580C",
+  rodents_cleaning_sanitizing: "#0D9488",
 }
 
 export const serviceColorsBg: Record<string,string> = {
@@ -156,4 +162,6 @@ export const serviceColorsBg: Record<string,string> = {
   personal_reminder: "bg-indigo-100 border-indigo-500 text-indigo-900",
   second_opinion_termite_estimate: "bg-rose-100 border-rose-500 text-rose-900",
   under_warranty_service_call: "bg-cyan-100 border-cyan-500 text-cyan-900",
+  rodents_3: "bg-orange-100 border-orange-500 text-orange-900",
+  rodents_cleaning_sanitizing: "bg-teal-100 border-teal-500 text-teal-900",
 }

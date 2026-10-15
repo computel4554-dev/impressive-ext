@@ -40,6 +40,8 @@ const serviceTypes = [
   { value: "birthday_reminder", label: "Birthday Reminder", color: "#D97706" },
   { value: "second_opinion_termite_estimate", label: "Second Opinion Termite Estimate", color: "#E11D48" },
   { value: "under_warranty_service_call", label: "Under Warranty Service Call", color: "#0891B2" },
+  { value: "rodents_3", label: "Rodents 3", color: "#EA580C" },
+  { value: "rodents_cleaning_sanitizing", label: "Rodents Cleaning/Sanitizing", color: "#0D9488" },
 ]
 
 const realEstateSubtypes = [
