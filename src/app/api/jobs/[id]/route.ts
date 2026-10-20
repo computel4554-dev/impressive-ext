@@ -90,6 +90,14 @@ export async function PATCH(request: NextRequest, { params }: { params: { id: st
     if (service_type) updateData.service_type = service_type 
     if (amount_collected !== undefined) updateData.amount_collected = amount_collected
     if (body.service_types?.length > 0) updateData.service_types = body.service_types
+    if ("amount_to_collect" in body && (auth as any).profile?.role !== "technician") {
+      const raw = body.amount_to_collect
+      const amt = raw === null || raw === undefined || raw === "" ? null : Number(raw)
+      if (amt !== null && (!Number.isFinite(amt) || amt < 0)) {
+        return NextResponse.json({ error: "Invalid amount" }, { status: 400 })
+      }
+      updateData.amount_to_collect = amt
+    }
     const { error } = await supabase
       .from("jobs")
       .update(updateData)

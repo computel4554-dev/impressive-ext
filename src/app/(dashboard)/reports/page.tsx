@@ -1,6 +1,7 @@
 import { createClient } from "@/lib/supabase/server"
 import { serviceLabels } from "@/lib/service-config"
 import Link from "next/link"
+import { laParts, laToDate } from "@/lib/la-time"
 
 const statusColor: Record<string,string> = {
   completed:        "bg-green-100 text-green-700",
@@ -18,6 +19,18 @@ const MONTHS = [
   "July","August","September","October","November","December"
 ]
 
+const NOT_BILLABLE = ["cancelled", "customer_no_show", "rescheduled"]
+
+const money = (n: number) =>
+  "$" + n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+
+function amountState(job: any) {
+  if (job.amount_collected) return { label: "Marked collected", color: "text-green-600" }
+  if (job.status === "completed") return { label: "To collect", color: "text-amber-600" }
+  if (NOT_BILLABLE.includes(job.status)) return { label: "Not billable", color: "text-slate-400" }
+  return { label: "Scheduled", color: "text-slate-500" }
+}
+
 export default async function ReportsPage({
   searchParams,
 }: {
@@ -32,14 +45,16 @@ export default async function ReportsPage({
   const supabase = await createClient()
 
   const now = new Date()
-  const selectedMonth = searchParams.month ? parseInt(searchParams.month) : now.getMonth() + 1
-  const selectedYear = searchParams.year ? parseInt(searchParams.year) : now.getFullYear()
+  const selectedMonth = searchParams.month ? parseInt(searchParams.month) : laParts(now).month + 1
+  const selectedYear = searchParams.year ? parseInt(searchParams.year) : laParts(now).year
   const selectedService = searchParams.service || ""
   const selectedTechnician = searchParams.technician || ""
   const selectedStatus = searchParams.status || ""
 
-  const startDate = new Date(selectedYear, selectedMonth - 1, 1)
-  const endDate = new Date(selectedYear, selectedMonth, 0, 23, 59, 59)
+  const nextYear = selectedMonth === 12 ? selectedYear + 1 : selectedYear
+  const nextMonth = selectedMonth === 12 ? 0 : selectedMonth
+  const startDate = laToDate(selectedYear, selectedMonth - 1, 1, 0, 0)
+  const endDate = new Date(laToDate(nextYear, nextMonth, 1, 0, 0).getTime() - 1)
 
   let query = supabase
     .from("jobs")
@@ -70,11 +85,15 @@ export default async function ReportsPage({
   const totalCollected = jobList
     .filter((j: any) => j.amount_collected)
     .reduce((sum: number, j: any) => sum + (Number(j.amount_to_collect) || 0), 0)
-  const totalPending = jobList
-    .filter((j: any) => !j.amount_collected && j.amount_to_collect)
+  const toCollect = jobList
+    .filter((j: any) => j.status === "completed" && !j.amount_collected && j.amount_to_collect)
+    .reduce((sum: number, j: any) => sum + (Number(j.amount_to_collect) || 0), 0)
+  const upcoming = jobList
+    .filter((j: any) => j.status !== "completed" && !NOT_BILLABLE.includes(j.status) && !j.amount_collected && j.amount_to_collect)
     .reduce((sum: number, j: any) => sum + (Number(j.amount_to_collect) || 0), 0)
 
-  const years = [now.getFullYear() - 1, now.getFullYear(), now.getFullYear() + 1]
+  const currentYear = laParts(now).year
+  const years = [currentYear - 1, currentYear, currentYear + 1]
   const allServices = Object.entries(serviceLabels).sort((a, b) => a[1].localeCompare(b[1]))
 
   const pdfUrl = `/api/reports/pdf?month=${selectedMonth}&year=${selectedYear}${selectedService ? "&service=" + selectedService : ""}${selectedTechnician ? "&technician=" + encodeURIComponent(selectedTechnician) : ""}${selectedStatus ? "&status=" + selectedStatus : ""}`
@@ -167,7 +186,7 @@ export default async function ReportsPage({
         </div>
       </form>
 
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-2 lg:grid-cols-5 gap-4">
         <div className="bg-white rounded-xl border border-slate-200 shadow-sm p-4 text-center">
           <p className="text-3xl font-bold text-slate-900">{totalJobs}</p>
           <p className="text-xs text-slate-400 mt-1">Total Jobs</p>
@@ -177,12 +196,16 @@ export default async function ReportsPage({
           <p className="text-xs text-slate-400 mt-1">Completed</p>
         </div>
         <div className="bg-white rounded-xl border border-slate-200 shadow-sm p-4 text-center">
-          <p className="text-3xl font-bold text-blue-600">${totalCollected.toFixed(2)}</p>
-          <p className="text-xs text-slate-400 mt-1">Collected</p>
+          <p className="text-2xl font-bold text-blue-600">{money(totalCollected)}</p>
+          <p className="text-xs text-slate-400 mt-1">Marked Collected</p>
         </div>
         <div className="bg-white rounded-xl border border-slate-200 shadow-sm p-4 text-center">
-          <p className="text-3xl font-bold text-amber-600">${totalPending.toFixed(2)}</p>
-          <p className="text-xs text-slate-400 mt-1">Pending Payment</p>
+          <p className="text-2xl font-bold text-amber-600">{money(toCollect)}</p>
+          <p className="text-xs text-slate-400 mt-1">To Collect (completed jobs)</p>
+        </div>
+        <div className="bg-white rounded-xl border border-slate-200 shadow-sm p-4 text-center">
+          <p className="text-2xl font-bold text-slate-500">{money(upcoming)}</p>
+          <p className="text-xs text-slate-400 mt-1">Scheduled (not done yet)</p>
         </div>
       </div>
 
@@ -258,11 +281,11 @@ export default async function ReportsPage({
                       <td className="px-4 py-3">
                         {job.amount_to_collect ? (
                           <div>
-                            <p className={"text-sm font-bold " + (job.amount_collected ? "text-green-600" : "text-amber-600")}>
+                            <p className={"text-sm font-bold " + amountState(job).color}>
                               ${Number(job.amount_to_collect).toFixed(2)}
                             </p>
                             <p className="text-xs text-slate-400">
-                              {job.amount_collected ? "Collected" : "Pending"}
+                              {amountState(job).label}
                             </p>
                           </div>
                         ) : (
