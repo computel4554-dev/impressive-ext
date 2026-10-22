@@ -3,6 +3,7 @@ import { createAdminClient } from "@/lib/supabase/admin"
 import { syncJobToCalendar } from "@/lib/google-calendar"
 import { sendSMS, jobAssignedMessage } from "@/lib/sms"
 import { requireRole } from "@/lib/api-auth"
+import { addDaysLA, laParts } from "@/lib/la-time"
 
 export async function POST(request: NextRequest) {
    const auth = await requireRole(["owner", "dispatcher"])
@@ -192,6 +193,59 @@ if (finalServiceTypes.includes("under_contract_pm")) {
     }
   }
 }
+    // Rodent Bait Stations: 6 visitas en total (esta + 5 mas, cada 30 dias)
+    if (finalServiceTypes.includes("rodent_bait_stations") && scheduled_at) {
+      const BAIT_VISITS = 6
+      const BAIT_INTERVAL_DAYS = 30
+      const firstVisit = new Date(scheduled_at)
+      const lp = laParts(firstVisit)
+      let baitTechName: string | undefined
+      if (technician_id) {
+        const { data: baitTech } = await supabase
+          .from("technicians").select("users(full_name)").eq("id", technician_id).single()
+        baitTechName = (baitTech?.users as any)?.full_name
+      }
+      await supabase.from("jobs").update({
+        office_notes: (office_notes ? office_notes + "\n" : "") +
+          "Rodent Bait Stations visit 1 of " + BAIT_VISITS + " (visits 2-" + BAIT_VISITS + " auto-scheduled every " + BAIT_INTERVAL_DAYS + " days).",
+      }).eq("id", newJob.id)
+      for (let n = 2; n <= BAIT_VISITS; n++) {
+        const visitDate = addDaysLA(firstVisit, BAIT_INTERVAL_DAYS * (n - 1), lp.hour, lp.minute)
+        const visitNotes = "Auto Rodent Bait Stations visit " + n + " of " + BAIT_VISITS + " from job " + newJob.job_number + "."
+        const { data: visitJob, error: visitErr } = await supabase.from("jobs").insert({
+          customer_id: customerId,
+          property_id: propertyId,
+          service_type: "rodent_bait_stations",
+          service_types: ["rodent_bait_stations"],
+          status: "scheduled",
+          priority: priority || "normal",
+          scheduled_at: visitDate.toISOString(),
+          estimated_duration_min: parseInt(duration),
+          office_notes: visitNotes,
+          technician_id: technician_id || null,
+        }).select("id,job_number").single()
+        if (visitErr || !visitJob) {
+          console.error("Bait station visit insert error:", visitErr?.message)
+          continue
+        }
+        try {
+          const evId = await syncJobToCalendar({
+            id: visitJob.id,
+            job_number: visitJob.job_number,
+            service_type: "rodent_bait_stations",
+            scheduled_at: visitDate.toISOString(),
+            estimated_duration_min: parseInt(duration),
+            office_notes: visitNotes,
+            customer_name: customer_name.trim(),
+            address: address?.trim(),
+            technician_name: baitTechName,
+          })
+          if (evId) await supabase.from("jobs").update({ gcal_event_id: evId }).eq("id", visitJob.id)
+        } catch (e) {
+          console.error("Bait station calendar sync error:", e)
+        }
+      }
+    }
     return NextResponse.json({ success: true })
   } catch (err: any) {
     return NextResponse.json({ error: err.message }, { status: 500 })
