@@ -90,6 +90,36 @@ export async function PATCH(request: NextRequest, { params }: { params: { id: st
     if (service_type) updateData.service_type = service_type 
     if (amount_collected !== undefined) updateData.amount_collected = amount_collected
     if (body.service_types?.length > 0) updateData.service_types = body.service_types
+    if ("payment_method" in body) {
+      const allowedMethods = ["cash", "check", "zelle", "card", "transfer", "invoice", "escrow", "other"]
+      if (body.payment_method !== null && !allowedMethods.includes(body.payment_method)) {
+        return NextResponse.json({ error: "Invalid payment method" }, { status: 400 })
+      }
+      updateData.payment_method = body.payment_method
+    }
+    if ("amount_paid" in body) {
+      const ap = body.amount_paid === null || body.amount_paid === "" ? null : Number(body.amount_paid)
+      if (ap !== null && (!Number.isFinite(ap) || ap < 0)) {
+        return NextResponse.json({ error: "Invalid amount paid" }, { status: 400 })
+      }
+      updateData.amount_paid = ap
+    }
+    if ("paid_at" in body) {
+      const pd = body.paid_at ? new Date(body.paid_at) : null
+      if (pd && isNaN(pd.getTime())) {
+        return NextResponse.json({ error: "Invalid payment date" }, { status: 400 })
+      }
+      updateData.paid_at = pd ? pd.toISOString() : null
+    }
+    if ("collection_note" in body && (auth as any).profile?.role !== "technician") {
+      const cn = body.collection_note === null ? "" : String(body.collection_note)
+      updateData.collection_note = cn.trim() ? cn.slice(-2000) : null
+    }
+    if (amount_collected === false) {
+      updateData.payment_method = null
+      updateData.amount_paid = null
+      updateData.paid_at = null
+    }
     if ("property_id" in body && (auth as any).profile?.role !== "technician") {
       const pid = body.property_id || null
       if (pid) {

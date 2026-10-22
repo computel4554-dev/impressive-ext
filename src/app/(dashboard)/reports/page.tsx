@@ -58,7 +58,7 @@ export default async function ReportsPage({
 
   let query = supabase
     .from("jobs")
-    .select("id,job_number,status,service_type,scheduled_at,amount_to_collect,amount_collected,customers(name,phone_primary),customer_properties(address,city),technicians(users(full_name))")
+    .select("id,job_number,status,service_type,scheduled_at,amount_to_collect,amount_collected,amount_paid,customers(name,phone_primary),customer_properties(address,city),technicians(users(full_name))")
     .gte("scheduled_at", startDate.toISOString())
     .lte("scheduled_at", endDate.toISOString())
     .order("scheduled_at", { ascending: false })
@@ -84,7 +84,7 @@ export default async function ReportsPage({
   const completedJobs = jobList.filter((j: any) => j.status === "completed").length
   const totalCollected = jobList
     .filter((j: any) => j.amount_collected)
-    .reduce((sum: number, j: any) => sum + (Number(j.amount_to_collect) || 0), 0)
+    .reduce((sum: number, j: any) => sum + (j.amount_paid != null ? Number(j.amount_paid) || 0 : Number(j.amount_to_collect) || 0), 0)
   const toCollect = jobList
     .filter((j: any) => j.status === "completed" && !j.amount_collected && j.amount_to_collect)
     .reduce((sum: number, j: any) => sum + (Number(j.amount_to_collect) || 0), 0)

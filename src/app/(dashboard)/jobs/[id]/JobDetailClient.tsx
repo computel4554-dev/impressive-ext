@@ -398,6 +398,18 @@ export default function JobDetailClient({ job, technicians, properties = [] }: {
               className="w-full pl-7 pr-3 py-2.5 rounded-lg border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white"
               placeholder="0.00" />
           </div>
+          {(job.payment_method || job.amount_paid != null || job.paid_at) && (
+            <p className="mt-1.5 text-xs text-green-700">
+              Paid {job.amount_paid != null ? "$" + Number(job.amount_paid).toFixed(2) : ""}
+              {job.payment_method ? " via " + String(job.payment_method).replace(/_/g, " ") : ""}
+              {job.paid_at ? " on " + new Date(job.paid_at).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "America/Los_Angeles" }) : ""}
+            </p>
+          )}
+          {job.collection_note && (
+            <div className="mt-2 max-w-md whitespace-pre-line rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-600">
+              {job.collection_note}
+            </div>
+          )}
         </div>
 
         <div>

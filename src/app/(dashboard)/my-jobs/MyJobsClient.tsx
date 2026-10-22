@@ -36,6 +36,14 @@ const serviceLabels: Record<string,string> = {
 }
 
 
+const PAY_METHODS = [
+  { value: "cash", label: "Cash" },
+  { value: "check", label: "Check" },
+  { value: "zelle", label: "Zelle" },
+  { value: "card", label: "Card" },
+  { value: "other", label: "Other" },
+]
+
 interface JobCardProps {
   job: any
   currentStatus: string
@@ -50,7 +58,7 @@ interface JobCardProps {
   onNoteChange: (val: string) => void
   onCheckIn: () => void
   onComplete: () => void
-  onToggleCollected: () => void
+  onToggleCollected: (payment?: { payment_method: string; amount_paid: number }) => void
   onNotifyOffice: () => void
 }
 
@@ -63,6 +71,9 @@ function JobCard({
   const isCompleted = currentStatus === "completed"
   const hasAmount = job.amount_to_collect && Number(job.amount_to_collect) > 0
   const [materialsDone, setMaterialsDone] = useState(false)
+  const [payOpen, setPayOpen] = useState(false)
+  const [payMethod, setPayMethod] = useState("")
+  const [payAmount, setPayAmount] = useState(String(job.amount_to_collect ?? ""))
   const scheduledDate = job.scheduled_at ? new Date(job.scheduled_at) : null
   const time = scheduledDate
     ? scheduledDate.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", timeZone: "America/Los_Angeles" })
@@ -160,11 +171,40 @@ function JobCard({
                     ${Number(job.amount_to_collect).toFixed(2)}
                   </p>
                 </div>
-                <button onClick={onToggleCollected}
+                <button onClick={() => (collected ? onToggleCollected() : setPayOpen(true))}
                   className={"px-4 py-2 rounded-xl text-sm font-bold text-white " + (collected ? "bg-green-600" : "bg-amber-500")}>
                   {collected ? "✓ Collected" : "Mark Collected"}
                 </button>
               </div>
+              {payOpen && !collected && (
+                <div className="mb-2 rounded-lg border border-amber-300 bg-white p-3 space-y-2">
+                  <p className="text-xs font-semibold text-slate-600">How was it paid?</p>
+                  <div className="flex flex-wrap gap-1.5">
+                    {PAY_METHODS.map(m => (
+                      <button key={m.value} type="button" onClick={() => setPayMethod(m.value)}
+                        className={"px-3 py-1.5 rounded-full text-xs font-semibold border " + (payMethod === m.value ? "bg-amber-500 text-white border-amber-500" : "bg-white text-slate-600 border-slate-200")}>
+                        {m.label}
+                      </button>
+                    ))}
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-500 mb-1">Amount received ($)</label>
+                    <input type="number" step="0.01" min="0" value={payAmount} onChange={e => setPayAmount(e.target.value)}
+                      className="w-full px-3 py-2 rounded-lg border border-slate-200 text-sm" />
+                  </div>
+                  <div className="flex gap-2">
+                    <button type="button" onClick={() => setPayOpen(false)}
+                      className="flex-1 py-2 rounded-lg text-xs font-semibold border border-slate-200 text-slate-600">
+                      Cancel
+                    </button>
+                    <button type="button" disabled={!payMethod || payAmount === "" || isNaN(Number(payAmount)) || Number(payAmount) < 0}
+                      onClick={() => { onToggleCollected({ payment_method: payMethod, amount_paid: Number(payAmount) }); setPayOpen(false) }}
+                      className="flex-1 py-2 rounded-lg text-xs font-bold text-white bg-green-600 disabled:opacity-50">
+                      Confirm collected
+                    </button>
+                  </div>
+                </div>
+              )}
               {!collected && (
                 <button onClick={onNotifyOffice} disabled={notified}
                   className={"w-full py-2 rounded-lg text-xs font-semibold border transition-colors " + (notified ? "bg-slate-100 text-slate-400 border-slate-200" : "text-amber-700 border-amber-300 bg-amber-50 hover:bg-amber-100")}>
@@ -315,14 +355,26 @@ export default function MyJobsClient({ jobs, technicianId, userName, customerRes
     }
   }
 
-  async function toggleCollected(jobId: string, currentCollected: boolean) {
+  async function toggleCollected(jobId: string, currentCollected: boolean, payment?: { payment_method: string; amount_paid: number }) {
     const newVal = !currentCollected
     setCollectedMap(prev => ({ ...prev, [jobId]: newVal }))
-    await fetch("/api/jobs/" + jobId, {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ amount_collected: newVal }),
-    })
+    try {
+      const body: any = { amount_collected: newVal }
+      if (newVal && payment) {
+        body.payment_method = payment.payment_method
+        body.amount_paid = payment.amount_paid
+        body.paid_at = new Date().toISOString()
+      }
+      const res = await fetch("/api/jobs/" + jobId, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+      })
+      if (!res.ok) throw new Error("Failed")
+    } catch (err) {
+      console.error("Collect error:", err)
+      setCollectedMap(prev => ({ ...prev, [jobId]: currentCollected }))
+    }
   }
 
   async function notifyOffice(jobId: string) {
@@ -355,7 +407,7 @@ export default function MyJobsClient({ jobs, technicianId, userName, customerRes
         onNoteChange={(val) => handleNoteChange(job.id, val)}
         onCheckIn={() => updateStatus(job.id, "in_progress")}
         onComplete={() => (getStatus(job) === "completed" ? saveNotesOnly(job.id) : updateStatus(job.id, "completed"))}
-        onToggleCollected={() => toggleCollected(job.id, isCollected(job))}
+        onToggleCollected={(p) => toggleCollected(job.id, isCollected(job), p)}
         onNotifyOffice={() => notifyOffice(job.id)}
       />
     ))

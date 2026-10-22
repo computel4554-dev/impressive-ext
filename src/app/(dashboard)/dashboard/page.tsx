@@ -1,6 +1,7 @@
 ﻿import { createClient } from "@/lib/supabase/server"
 import { CalendarDays, Users, ClipboardList, CheckCircle2 } from "lucide-react"
 import { redirect } from "next/navigation"
+import Link from "next/link"
 
 export default async function DashboardPage() {
   const supabase = await createClient()
@@ -45,6 +46,22 @@ export default async function DashboardPage() {
 
   const todayJobs = jobs || []
   const completed = todayJobs.filter((j: any) => j.status === "completed").length
+  const { data: dueJobs } = await supabase
+    .from("jobs")
+    .select("id,job_number,scheduled_at,amount_to_collect,customers(name)")
+    .eq("status", "completed")
+    .or("amount_collected.is.null,amount_collected.eq.false")
+    .gt("amount_to_collect", 0)
+    .order("scheduled_at", { ascending: true })
+    .limit(1000)
+  const due = (dueJobs || []).map((j: any) => ({
+    ...j,
+    amount: Number(j.amount_to_collect) || 0,
+    days: j.scheduled_at ? Math.max(0, Math.floor((Date.now() - new Date(j.scheduled_at).getTime()) / 86400000)) : 0,
+  }))
+  const dueTotal = due.reduce((s: number, j: any) => s + j.amount, 0)
+  const dueOver30 = due.filter((j: any) => j.days > 30).reduce((s: number, j: any) => s + j.amount, 0)
+  const dueMoney = (n: number) => "$" + n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 
   const statusColor: Record<string,string> = {
     completed:        "bg-green-100 text-green-700",
@@ -81,6 +98,39 @@ export default async function DashboardPage() {
             <p className="text-3xl font-bold text-slate-900">{value}</p>
           </div>
         ))}
+      </div>
+
+      <div className="bg-white rounded-xl border border-slate-200 shadow-sm">
+        <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+          <div>
+            <h2 className="font-semibold text-slate-800">To Collect</h2>
+            <p className="text-xs text-slate-400 mt-0.5">Completed jobs without a confirmed payment</p>
+          </div>
+          <Link href="/collections" className="text-sm font-semibold text-blue-600 hover:underline">View all →</Link>
+        </div>
+        {due.length === 0 ? (
+          <div className="py-8 text-center text-sm text-slate-400">Nothing pending. All caught up.</div>
+        ) : (
+          <>
+            <div className="grid grid-cols-3 gap-4 px-5 py-4 border-b border-slate-100">
+              <div><p className="text-xs text-slate-400">Total</p><p className="text-xl font-bold text-amber-600">{dueMoney(dueTotal)}</p></div>
+              <div><p className="text-xs text-slate-400">Jobs</p><p className="text-xl font-bold text-slate-900">{due.length}</p></div>
+              <div><p className="text-xs text-slate-400">Over 30 days</p><p className="text-xl font-bold text-red-600">{dueMoney(dueOver30)}</p></div>
+            </div>
+            <div className="divide-y divide-slate-50">
+              {due.slice(0, 5).map((j: any) => (
+                <Link key={j.id} href="/collections" className="flex items-center gap-4 px-5 py-3 hover:bg-slate-50">
+                  <span className={"text-xs font-semibold px-2 py-0.5 rounded-full " + (j.days > 30 ? "bg-red-100 text-red-700" : j.days > 7 ? "bg-amber-100 text-amber-700" : "bg-slate-100 text-slate-600")}>{j.days}d</span>
+                  <div className="flex-1 min-w-0">
+                    <p className="text-sm font-semibold text-slate-800 truncate">{(j.customers as any)?.name || "—"}</p>
+                    <p className="text-xs text-slate-400">{j.job_number}</p>
+                  </div>
+                  <span className="text-sm font-bold text-slate-800">{dueMoney(j.amount)}</span>
+                </Link>
+              ))}
+            </div>
+          </>
+        )}
       </div>
 
       <div className="bg-white rounded-xl border border-slate-200 shadow-sm">
