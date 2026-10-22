@@ -42,6 +42,9 @@ const serviceTypes = [
   { value: "under_warranty_service_call", label: "Under Warranty Service Call", color: "#0891B2" },
   { value: "rodents_3", label: "Rodents 3", color: "#EA580C" },
   { value: "rodents_cleaning_sanitizing", label: "Rodents Cleaning/Sanitizing", color: "#0D9488" },
+  { value: "subterranean_local_treatment", label: "Subterranean Local Treatment", color: "#E11D48" },
+  { value: "subterranean_full_subarea_treatment", label: "Subterranean Full Subarea Treatment", color: "#059669" },
+  { value: "rodent_bait_stations", label: "Rodent Bait Stations", color: "#EA580C" },
 ]
 
 const realEstateSubtypes = [

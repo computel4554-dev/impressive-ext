@@ -33,6 +33,9 @@ const serviceLabels: Record<string,string> = {
   under_warranty_service_call: "Under Warranty Service Call",
   rodents_3: "Rodents 3",
   rodents_cleaning_sanitizing: "Rodents Cleaning/Sanitizing",
+  subterranean_local_treatment: "Subterranean Local Treatment",
+  subterranean_full_subarea_treatment: "Subterranean Full Subarea Treatment",
+  rodent_bait_stations: "Rodent Bait Stations",
 }
 
 

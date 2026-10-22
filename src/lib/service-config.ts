@@ -38,6 +38,9 @@
   under_warranty_service_call: "Under Warranty Service Call",
   rodents_3: "Rodents 3",
   rodents_cleaning_sanitizing: "Rodents Cleaning/Sanitizing",
+  subterranean_local_treatment: "Subterranean Local Treatment",
+  subterranean_full_subarea_treatment: "Subterranean Full Subarea Treatment",
+  rodent_bait_stations: "Rodent Bait Stations",
 }
 
 export const serviceEmojis: Record<string,string> = {
@@ -80,6 +83,9 @@ export const serviceEmojis: Record<string,string> = {
   under_warranty_service_call: "📋",
   rodents_3: "📋",
   rodents_cleaning_sanitizing: "📋",
+  subterranean_local_treatment: "📋",
+  subterranean_full_subarea_treatment: "📋",
+  rodent_bait_stations: "📋",
 }
 
 export const serviceColors: Record<string,string> = {
@@ -122,6 +128,9 @@ export const serviceColors: Record<string,string> = {
   under_warranty_service_call: "#0891B2",
   rodents_3: "#EA580C",
   rodents_cleaning_sanitizing: "#0D9488",
+  subterranean_local_treatment: "#E11D48",
+  subterranean_full_subarea_treatment: "#059669",
+  rodent_bait_stations: "#EA580C",
 }
 
 export const serviceColorsBg: Record<string,string> = {
@@ -164,4 +173,7 @@ export const serviceColorsBg: Record<string,string> = {
   under_warranty_service_call: "bg-cyan-100 border-cyan-500 text-cyan-900",
   rodents_3: "bg-orange-100 border-orange-500 text-orange-900",
   rodents_cleaning_sanitizing: "bg-teal-100 border-teal-500 text-teal-900",
+  subterranean_local_treatment: "bg-rose-100 border-rose-500 text-rose-900",
+  subterranean_full_subarea_treatment: "bg-emerald-100 border-emerald-500 text-emerald-900",
+  rodent_bait_stations: "bg-orange-100 border-orange-500 text-orange-900",
 }
