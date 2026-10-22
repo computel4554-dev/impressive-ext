@@ -1,4 +1,4 @@
-﻿import { createClient } from "@/lib/supabase/server"
+import { createClient } from "@/lib/supabase/server"
 import { CalendarDays, Users, ClipboardList, CheckCircle2 } from "lucide-react"
 import { redirect } from "next/navigation"
 import Link from "next/link"
@@ -103,7 +103,7 @@ export default async function DashboardPage() {
       <div className="bg-white rounded-xl border border-slate-200 shadow-sm">
         <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
           <div>
-            <h2 className="font-semibold text-slate-800">To Collect</h2>
+            <h2 className="font-semibold text-slate-800">Pending Payments</h2>
             <p className="text-xs text-slate-400 mt-0.5">Completed jobs without a confirmed payment</p>
           </div>
           <Link href="/collections" className="text-sm font-semibold text-blue-600 hover:underline">View all →</Link>
@@ -115,7 +115,7 @@ export default async function DashboardPage() {
             <div className="grid grid-cols-3 gap-4 px-5 py-4 border-b border-slate-100">
               <div><p className="text-xs text-slate-400">Total</p><p className="text-xl font-bold text-amber-600">{dueMoney(dueTotal)}</p></div>
               <div><p className="text-xs text-slate-400">Jobs</p><p className="text-xl font-bold text-slate-900">{due.length}</p></div>
-              <div><p className="text-xs text-slate-400">Over 30 days</p><p className="text-xl font-bold text-red-600">{dueMoney(dueOver30)}</p></div>
+              <div><p className="text-xs text-slate-400">Overdue (30+ days)</p><p className="text-xl font-bold text-red-600">{dueMoney(dueOver30)}</p></div>
             </div>
             <div className="divide-y divide-slate-50">
               {due.slice(0, 5).map((j: any) => (

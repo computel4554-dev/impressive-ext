@@ -1,4 +1,4 @@
-﻿"use client"
+"use client"
 import { useState } from "react"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
@@ -14,7 +14,7 @@ const adminNav = [
   { href: "/customers",   label: "Customers",   icon: Users },
   { href: "/technicians", label: "Technicians", icon: UserCog },
   { href: "/reports",     label: "Reports",     icon: BarChart2 },
-  { href: "/collections", label: "Collections", icon: DollarSign },
+  { href: "/collections", label: "Payments", icon: DollarSign },
 ]
 
 interface SidebarProps {

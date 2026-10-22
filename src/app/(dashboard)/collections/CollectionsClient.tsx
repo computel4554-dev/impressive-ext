@@ -36,7 +36,7 @@ const BUCKET_LABEL: Record<Bucket, string> = {
   all: "All",
   recent: "0–7 days",
   mid: "8–30 days",
-  old: "Over 30 days",
+  old: "Overdue (30+ days)",
 }
 
 function bucketOf(days: number): Bucket {
@@ -177,7 +177,7 @@ export default function CollectionsClient({ initialRows, userName }: { initialRo
   return (
     <div className="p-6 space-y-5 max-w-5xl">
       <div>
-        <h1 className="text-2xl font-bold text-slate-900">Collections</h1>
+        <h1 className="text-2xl font-bold text-slate-900">Pending Payments</h1>
         <p className="text-sm text-slate-500 mt-0.5">
           Completed jobs with an amount to collect and no confirmed payment. Some may already be paid
           through another channel — use <span className="font-semibold">Mark paid</span> to record it.
@@ -199,7 +199,7 @@ export default function CollectionsClient({ initialRows, userName }: { initialRo
         </div>
         <div className="bg-white rounded-xl border border-slate-200 shadow-sm p-4 text-center">
           <p className="text-2xl font-bold text-red-600">{money(sums.old)}</p>
-          <p className="text-xs text-slate-400 mt-1">Over 30 days</p>
+          <p className="text-xs text-slate-400 mt-1">Overdue (30+ days)</p>
         </div>
       </div>
 
