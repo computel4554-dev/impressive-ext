@@ -87,7 +87,7 @@ function formatDisplay(isoString: string) {
   }
 }
 
-export default function JobDetailClient({ job, technicians }: { job: any, technicians: any[] }) {
+export default function JobDetailClient({ job, technicians, properties = [] }: { job: any, technicians: any[], properties?: any[] }) {
   const router = useRouter()
   const [status, setStatus] = useState(job.status)
   const [techId, setTechId] = useState(job.technicians?.id || "")
@@ -103,6 +103,7 @@ export default function JobDetailClient({ job, technicians }: { job: any, techni
   const [schedTime, setSchedTime] = useState("")
   const [displayAt, setDisplayAt] = useState(job.scheduled_at)
   const [amountToCollect, setAmountToCollect] = useState(String(job.amount_to_collect ?? ""))
+  const [propertyId, setPropertyId] = useState(job.property_id || "")
   const [serviceSubtype, setServiceSubtype] = useState(job.service_subtype || "seller")
 
   useEffect(() => {
@@ -149,11 +150,13 @@ export default function JobDetailClient({ job, technicians }: { job: any, techni
           service_types: selectedServices,
           service_subtype: showSubtype ? serviceSubtype : null,
           amount_to_collect: amountToCollect ? parseFloat(amountToCollect) : null,
+          ...(propertyId !== (job.property_id || "") ? { property_id: propertyId || null } : {}),
         }),
       })
       const data = await res.json()
       if (!res.ok) throw new Error(data.error)
       setDisplayAt(scheduledAt)
+      if (propertyId !== (job.property_id || "")) router.refresh()
       setSaved(true)
       setTimeout(() => setSaved(false), 2000)
     } catch (err: any) {
@@ -344,6 +347,29 @@ export default function JobDetailClient({ job, technicians }: { job: any, techni
               <option value="2400">5 days</option>
             </select>
           </div>
+        </div>
+
+        <div>
+          <label className={labelClass}>Service Address</label>
+          <select value={propertyId} onChange={e => setPropertyId(e.target.value)} className={inputClass}>
+            <option value="">— No address —</option>
+            {propertyId && !properties.some((p: any) => p.id === propertyId) && (
+              <option value={propertyId}>
+                {(job.customer_properties?.address || "Current address") + " (current)"}
+              </option>
+            )}
+            {properties.map((p: any) => (
+              <option key={p.id} value={p.id}>
+                {[p.address, p.city, p.state].filter(Boolean).join(", ")}
+              </option>
+            ))}
+          </select>
+          {customer?.id && (
+            <a href={"/customers/" + customer.id} target="_blank" rel="noreferrer"
+              className="inline-block mt-1.5 text-xs text-blue-600 hover:underline">
+              Need a new address? Add it in the customer page
+            </a>
+          )}
         </div>
 
         <div>

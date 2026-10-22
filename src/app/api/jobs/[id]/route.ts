@@ -90,6 +90,21 @@ export async function PATCH(request: NextRequest, { params }: { params: { id: st
     if (service_type) updateData.service_type = service_type 
     if (amount_collected !== undefined) updateData.amount_collected = amount_collected
     if (body.service_types?.length > 0) updateData.service_types = body.service_types
+    if ("property_id" in body && (auth as any).profile?.role !== "technician") {
+      const pid = body.property_id || null
+      if (pid) {
+        const { data: prop } = await supabase
+          .from("customer_properties")
+          .select("id")
+          .eq("id", pid)
+          .eq("customer_id", currentJob?.customer_id)
+          .maybeSingle()
+        if (!prop) {
+          return NextResponse.json({ error: "That address does not belong to this customer" }, { status: 400 })
+        }
+      }
+      updateData.property_id = pid
+    }
     if ("amount_to_collect" in body && (auth as any).profile?.role !== "technician") {
       const raw = body.amount_to_collect
       const amt = raw === null || raw === undefined || raw === "" ? null : Number(raw)
@@ -186,7 +201,15 @@ export async function PATCH(request: NextRequest, { params }: { params: { id: st
         .single() : { data: null }
 
       const customerName = (currentJob?.customers as any)?.name || ""
-      const address = (currentJob?.customer_properties as any)?.address || ""
+      let address = (currentJob?.customer_properties as any)?.address || ""
+      if (updateData.property_id !== undefined) {
+        if (updateData.property_id) {
+          const { data: np } = await supabase.from("customer_properties").select("address").eq("id", updateData.property_id).maybeSingle()
+          address = np?.address || ""
+        } else {
+          address = ""
+        }
+      }
 
       const gcalEventId = await syncJobToCalendar({
         id: params.id,
