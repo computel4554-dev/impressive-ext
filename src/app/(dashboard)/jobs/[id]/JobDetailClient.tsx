@@ -49,6 +49,9 @@ const serviceTypes = [
   { value: "subterranean_local_treatment", label: "Subterranean Local Treatment", color: "#E11D48" },
   { value: "subterranean_full_subarea_treatment", label: "Subterranean Full Subarea Treatment", color: "#059669" },
   { value: "rodent_bait_stations", label: "Rodent Bait Stations", color: "#EA580C" },
+  { value: "ornamental_pest", label: "Ornamental Pest", color: "#4F46E5" },
+  { value: "snap_traps", label: "Snap Traps", color: "#EA580C" },
+  { value: "tenting_preparing_details", label: "Tenting Preparing Details", color: "#C026D3" },
 ]
 
 const realEstateSubtypes = [

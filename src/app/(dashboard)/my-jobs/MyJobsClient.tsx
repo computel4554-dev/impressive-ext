@@ -36,6 +36,9 @@ const serviceLabels: Record<string,string> = {
   subterranean_local_treatment: "Subterranean Local Treatment",
   subterranean_full_subarea_treatment: "Subterranean Full Subarea Treatment",
   rodent_bait_stations: "Rodent Bait Stations",
+  ornamental_pest: "Ornamental Pest",
+  snap_traps: "Snap Traps",
+  tenting_preparing_details: "Tenting Preparing Details",
 }
 
 

@@ -41,6 +41,9 @@
   subterranean_local_treatment: "Subterranean Local Treatment",
   subterranean_full_subarea_treatment: "Subterranean Full Subarea Treatment",
   rodent_bait_stations: "Rodent Bait Stations",
+  ornamental_pest: "Ornamental Pest",
+  snap_traps: "Snap Traps",
+  tenting_preparing_details: "Tenting Preparing Details",
 }
 
 export const serviceEmojis: Record<string,string> = {
@@ -86,6 +89,9 @@ export const serviceEmojis: Record<string,string> = {
   subterranean_local_treatment: "📋",
   subterranean_full_subarea_treatment: "📋",
   rodent_bait_stations: "📋",
+  ornamental_pest: "📋",
+  snap_traps: "📋",
+  tenting_preparing_details: "📋",
 }
 
 export const serviceColors: Record<string,string> = {
@@ -131,6 +137,9 @@ export const serviceColors: Record<string,string> = {
   subterranean_local_treatment: "#E11D48",
   subterranean_full_subarea_treatment: "#059669",
   rodent_bait_stations: "#EA580C",
+  ornamental_pest: "#4F46E5",
+  snap_traps: "#EA580C",
+  tenting_preparing_details: "#C026D3",
 }
 
 export const serviceColorsBg: Record<string,string> = {
@@ -176,4 +185,7 @@ export const serviceColorsBg: Record<string,string> = {
   subterranean_local_treatment: "bg-rose-100 border-rose-500 text-rose-900",
   subterranean_full_subarea_treatment: "bg-emerald-100 border-emerald-500 text-emerald-900",
   rodent_bait_stations: "bg-orange-100 border-orange-500 text-orange-900",
+  ornamental_pest: "bg-indigo-100 border-indigo-500 text-indigo-900",
+  snap_traps: "bg-orange-100 border-orange-500 text-orange-900",
+  tenting_preparing_details: "bg-fuchsia-100 border-fuchsia-500 text-fuchsia-900",
 }
