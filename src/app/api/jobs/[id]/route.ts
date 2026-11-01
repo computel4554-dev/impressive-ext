@@ -143,6 +143,28 @@ export async function PATCH(request: NextRequest, { params }: { params: { id: st
       }
       updateData.amount_to_collect = amt
     }
+    if ("tent_size_cuft" in body && (auth as any).profile?.role !== "technician") {
+      const raw = body.tent_size_cuft
+      const ts = raw === null || raw === undefined || raw === "" ? null : Number(raw)
+      if (ts !== null && (!Number.isFinite(ts) || ts < 0)) {
+        return NextResponse.json({ error: "Invalid tent size" }, { status: 400 })
+      }
+      updateData.tent_size_cuft = ts === null ? null : Math.round(ts)
+    }
+    if ("hold_reason" in body && (auth as any).profile?.role !== "technician") {
+      const hr = body.hold_reason === null || body.hold_reason === undefined ? "" : String(body.hold_reason).trim()
+      updateData.hold_reason = hr ? hr.slice(0, 500) : null
+    } else if (status !== undefined && status !== "on_hold") {
+      updateData.hold_reason = null
+    }
+    if ("sub_amount" in body && (auth as any).profile?.role !== "technician") {
+      const raw = body.sub_amount
+      const sa = raw === null || raw === undefined || raw === "" ? null : Number(raw)
+      if (sa !== null && (!Number.isFinite(sa) || sa < 0)) {
+        return NextResponse.json({ error: "Invalid sub contractor amount" }, { status: 400 })
+      }
+      updateData.sub_amount = sa
+    }
     const { error } = await supabase
       .from("jobs")
       .update(updateData)

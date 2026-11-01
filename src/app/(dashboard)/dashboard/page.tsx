@@ -62,10 +62,20 @@ export default async function DashboardPage() {
   const dueTotal = due.reduce((s: number, j: any) => s + j.amount, 0)
   const dueOver30 = due.filter((j: any) => j.days > 30).reduce((s: number, j: any) => s + j.amount, 0)
   const dueMoney = (n: number) => "$" + n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+  const { data: subJobs } = await supabase
+    .from("jobs")
+    .select("sub_amount")
+    .eq("status", "completed")
+    .gt("sub_amount", 0)
+    .is("sub_paid_at", null)
+    .limit(2000)
+  const subOwed = (subJobs || []).reduce((s: number, j: any) => s + (Number(j.sub_amount) || 0), 0)
+  const subCount = (subJobs || []).length
 
   const statusColor: Record<string,string> = {
     completed:        "bg-green-100 text-green-700",
     in_progress:      "bg-blue-100 text-blue-700",
+    on_hold:          "bg-amber-100 text-amber-700",
     scheduled:        "bg-slate-100 text-slate-600",
     pending:          "bg-yellow-100 text-yellow-700",
     cancelled:        "bg-red-100 text-red-700",
@@ -98,6 +108,20 @@ export default async function DashboardPage() {
             <p className="text-3xl font-bold text-slate-900">{value}</p>
           </div>
         ))}
+      </div>
+
+      <div className="bg-white rounded-xl border border-slate-200 shadow-sm mb-5">
+        <div className="px-5 py-4 flex items-center justify-between">
+          <div>
+            <h2 className="font-semibold text-slate-800">Sub Payables</h2>
+            <p className="text-xs text-slate-400 mt-0.5">Owed to sub contractors for completed jobs</p>
+          </div>
+          <div className="flex items-center gap-6">
+            <div className="text-right"><p className="text-xs text-slate-400">Owed</p><p className="text-xl font-bold text-amber-600">{dueMoney(subOwed)}</p></div>
+            <div className="text-right"><p className="text-xs text-slate-400">Jobs</p><p className="text-xl font-bold text-slate-900">{subCount}</p></div>
+            <Link href="/sub-payables" className="text-sm font-semibold text-blue-600 hover:underline">View all</Link>
+          </div>
+        </div>
       </div>
 
       <div className="bg-white rounded-xl border border-slate-200 shadow-sm">

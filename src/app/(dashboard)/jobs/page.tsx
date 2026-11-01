@@ -13,6 +13,7 @@ const statusColor: Record<string,string> = {
   rescheduled: "bg-purple-100 text-purple-700",
   customer_no_show: "bg-rose-100 text-rose-700",
   needs_followup: "bg-orange-100 text-orange-700",
+  on_hold: "bg-amber-100 text-amber-700",
 }
 
 const serviceLabels: Record<string,string> = {
@@ -61,6 +62,7 @@ export default async function JobsPage({
     { value: "scheduled", label: "Scheduled" },
     { value: "in_progress", label: "In Progress" },
     { value: "pending", label: "Pending" },
+    { value: "on_hold", label: "On Hold" },
     { value: "completed", label: "Completed" },
     { value: "needs_followup", label: "Follow-up" },
     { value: "cancelled", label: "Cancelled" },

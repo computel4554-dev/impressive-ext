@@ -70,6 +70,7 @@ const statusOptions = [
   { value: "needs_followup",    label: "Needs Follow-up",   color: "bg-orange-100 text-orange-800 border-orange-300" },
   { value: "rescheduled",       label: "Rescheduled",       color: "bg-purple-100 text-purple-800 border-purple-300" },
   { value: "customer_no_show",  label: "Customer No Show",  color: "bg-rose-100 text-rose-800 border-rose-300" },
+  { value: "on_hold",           label: "On Hold",           color: "bg-amber-100 text-amber-800 border-amber-300" },
 ]
 
 function getLocalDate(isoString: string) {
@@ -111,6 +112,9 @@ export default function JobDetailClient({ job, technicians, properties = [] }: {
   const [amountToCollect, setAmountToCollect] = useState(String(job.amount_to_collect ?? ""))
   const [propertyId, setPropertyId] = useState(job.property_id || "")
   const [serviceSubtype, setServiceSubtype] = useState(job.service_subtype || "seller")
+  const [tentSize, setTentSize] = useState(job.tent_size_cuft ? String(job.tent_size_cuft) : "")
+  const [holdReason, setHoldReason] = useState(job.hold_reason || "")
+  const [subAmount, setSubAmount] = useState(job.sub_amount != null ? String(job.sub_amount) : "")
 
   useEffect(() => {
     if (job.scheduled_at) {
@@ -130,6 +134,8 @@ export default function JobDetailClient({ job, technicians, properties = [] }: {
   }
 
   const currentStatus = statusOptions.find(s => s.value === status)
+  const selectedTech = technicians.find((t: any) => t.id === techId)
+  const isSub = !!selectedTech?.is_subcontractor
   const showSubtype = selectedServices.includes("real_estate")
   const customer = job.customers as any
   const property = job.customer_properties as any
@@ -156,6 +162,9 @@ export default function JobDetailClient({ job, technicians, properties = [] }: {
           service_types: selectedServices,
           service_subtype: showSubtype ? serviceSubtype : null,
           amount_to_collect: amountToCollect ? parseFloat(amountToCollect) : null,
+          tent_size_cuft: selectedServices.includes("tenting_preparing_details") && tentSize ? parseInt(tentSize) : null,
+          hold_reason: status === "on_hold" ? holdReason : null,
+          ...(isSub ? { sub_amount: subAmount ? parseFloat(subAmount) : null } : {}),
           ...(propertyId !== (job.property_id || "") ? { property_id: propertyId || null } : {}),
         }),
       })
@@ -417,6 +426,49 @@ export default function JobDetailClient({ job, technicians, properties = [] }: {
             </div>
           )}
         </div>
+
+        {selectedServices.includes("tenting_preparing_details") && (
+          <div className="bg-fuchsia-50 border border-fuchsia-200 rounded-xl p-4">
+            <label className={labelClass}>Tent Size (cubic feet)</label>
+            <div className="relative max-w-xs">
+              <input type="number" min="0" step="1" value={tentSize}
+                onChange={e => setTentSize(e.target.value)}
+                className={inputClass + " pr-14"} placeholder="e.g. 18500" />
+              <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-semibold text-slate-400">cu ft</span>
+            </div>
+          </div>
+        )}
+
+        {status === "on_hold" && (
+          <div className="bg-amber-50 border border-amber-200 rounded-xl p-4">
+            <label className={labelClass}>Why is this job on hold?</label>
+            <input type="text" value={holdReason} maxLength={500}
+              onChange={e => setHoldReason(e.target.value)}
+              className={inputClass} placeholder="Waiting for escrow, customer asked to wait, permit..." />
+          </div>
+        )}
+
+        {isSub && (
+          <div className="bg-amber-50 border border-amber-200 rounded-xl p-4">
+            <label className={labelClass}>
+              Amount owed to {selectedTech?.users?.full_name || "sub contractor"} ($)
+              {job.sub_paid_at && (
+                <span className="ml-2 px-2 py-0.5 rounded-full text-[10px] font-bold text-white bg-green-600 normal-case tracking-normal">
+                  Paid {new Date(job.sub_paid_at).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "America/Los_Angeles" })}
+                </span>
+              )}
+            </label>
+            <div className="relative max-w-xs">
+              <span className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-sm font-semibold">$</span>
+              <input type="number" step="0.01" min="0" value={subAmount}
+                onChange={e => setSubAmount(e.target.value)}
+                className="w-full pl-7 pr-3 py-2.5 rounded-lg border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white"
+                placeholder="0.00" />
+            </div>
+            <p className="text-xs text-slate-500 mt-1">Shows up in Sub Payables once the job is completed.</p>
+            {job.sub_paid_note && <p className="text-xs text-slate-500 mt-1">{job.sub_paid_note}</p>}
+          </div>
+        )}
 
         <div>
           <label className={labelClass}>Office Notes</label>

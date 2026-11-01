@@ -12,6 +12,7 @@ const statusColor: Record<string,string> = {
   needs_followup:   "bg-orange-100 text-orange-700",
   rescheduled:      "bg-purple-100 text-purple-700",
   customer_no_show: "bg-rose-100 text-rose-700",
+  on_hold:          "bg-amber-100 text-amber-700",
 }
 
 const MONTHS = [
@@ -168,6 +169,7 @@ export default async function ReportsPage({
               <option value="customer_no_show">Customer No Show</option>
               <option value="needs_followup">Needs Follow-up</option>
               <option value="rescheduled">Rescheduled</option>
+              <option value="on_hold">On Hold</option>
             </select>
           </div>
 

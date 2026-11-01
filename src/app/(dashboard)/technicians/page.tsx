@@ -1,11 +1,12 @@
 ﻿import { createClient } from "@/lib/supabase/server"
 import { UserCog } from "lucide-react"
+import SubToggle from "./SubToggle"
 
 export default async function TechniciansPage() {
   const supabase = await createClient()
   const { data } = await supabase
     .from("technicians")
-    .select("id,color_hex,active,users(full_name,email,phone)")
+    .select("id,color_hex,active,is_subcontractor,users(full_name,email,phone)")
     .eq("active", true)
 
   const techs = data || []
@@ -36,6 +37,7 @@ export default async function TechniciansPage() {
                   <div className="flex-1 min-w-0">
                     <p className="font-bold text-slate-900">{user?.full_name || "Unknown"}</p>
                     <p className="text-sm text-slate-500 truncate">{user?.email}</p>
+                    <SubToggle id={t.id} initial={!!t.is_subcontractor} />
                   </div>
                   <span className="flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-green-100 text-green-700">
                     <span className="w-1.5 h-1.5 rounded-full bg-green-500"></span>Active

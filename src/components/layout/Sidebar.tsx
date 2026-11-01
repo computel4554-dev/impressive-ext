@@ -6,6 +6,7 @@ import { LayoutDashboard, Calendar, ClipboardList, Users, UserCog, Settings, Men
 import { LogoutButton } from "./LogoutButton"
 import Image from "next/image"
 import { BarChart2 } from "lucide-react"
+import { Wallet } from "lucide-react"
 
 const adminNav = [
   { href: "/dashboard",   label: "Dashboard",   icon: LayoutDashboard },
@@ -15,6 +16,7 @@ const adminNav = [
   { href: "/technicians", label: "Technicians", icon: UserCog },
   { href: "/reports",     label: "Reports",     icon: BarChart2 },
   { href: "/collections", label: "Payments", icon: DollarSign },
+  { href: "/sub-payables", label: "Sub Payables", icon: Wallet },
 ]
 
 interface SidebarProps {

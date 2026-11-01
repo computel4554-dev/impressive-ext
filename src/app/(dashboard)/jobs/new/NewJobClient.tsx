@@ -73,7 +73,7 @@ export default function NewJobClient({ technicians }: { technicians: any[] }) {
   const [form, setForm] = useState({
     customer_name: "", address: "", city: "", state: "CA", zip: "", email: "", phone: "",
     scheduled_date: "", scheduled_time: "", duration: "60", priority: "normal",
-    office_notes: "", technician_id: "", amount_to_collect: "",
+    office_notes: "", technician_id: "", amount_to_collect: "", tent_size_cuft: "",
   })
 
   function set(field: string, value: string) {
@@ -308,6 +308,18 @@ export default function NewJobClient({ technicians }: { technicians: any[] }) {
               </div>
             )}
           </div>
+
+          {selectedServices.includes("tenting_preparing_details") && (
+            <div className="bg-fuchsia-50 border border-fuchsia-200 rounded-xl p-4">
+              <label className={labelClass}>Tent Size (cubic feet)</label>
+              <div className="relative max-w-xs">
+                <input type="number" min="0" step="1" value={form.tent_size_cuft}
+                  onChange={e => set("tent_size_cuft", e.target.value)}
+                  className={inputClass + " pr-14"} placeholder="e.g. 18500" />
+                <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-semibold text-slate-400">cu ft</span>
+              </div>
+            </div>
+          )}
 
           {/* Real Estate subtype */}
           {showSubtype && (

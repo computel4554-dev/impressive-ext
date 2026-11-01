@@ -90,6 +90,7 @@ if (!propertyId && address?.trim()) {
       office_notes: office_notes || null,
       technician_id: technician_id || null,
       service_subtype: body.service_subtype || null,
+      tent_size_cuft: finalServiceTypes.includes("tenting_preparing_details") && Number(body.tent_size_cuft) > 0 ? Math.round(Number(body.tent_size_cuft)) : null,
       amount_to_collect: body.amount_to_collect || null,
 amount_collected: body.amount_collected || false,
     }).select("id,job_number").single()

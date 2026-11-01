@@ -38,7 +38,7 @@ export default async function MyJobsPage({
 
   const { data: jobs } = await supabase
     .from("jobs")
-    .select("id,job_number,status,service_type,scheduled_at,estimated_duration_min,office_notes,amount_to_collect,amount_collected,customers(name,phone_primary),customer_properties(address,city,state,zip,access_notes)")
+    .select("id,job_number,status,service_type,service_types,scheduled_at,estimated_duration_min,office_notes,tent_size_cuft,hold_reason,amount_to_collect,amount_collected,customers(name,phone_primary),customer_properties(address,city,state,zip,access_notes)")
     .eq("technician_id", tech.id)
     .gte("scheduled_at", from.toISOString())
     .lte("scheduled_at", to.toISOString())
