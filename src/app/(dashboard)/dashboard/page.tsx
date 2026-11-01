@@ -65,7 +65,8 @@ export default async function DashboardPage() {
   const { data: subJobs } = await supabase
     .from("jobs")
     .select("sub_amount")
-    .eq("status", "completed")
+    .in("status", ["completed", "scheduled", "in_progress", "needs_followup"])
+    .lte("scheduled_at", new Date().toISOString())
     .gt("sub_amount", 0)
     .is("sub_paid_at", null)
     .limit(2000)
@@ -114,7 +115,7 @@ export default async function DashboardPage() {
         <div className="px-5 py-4 flex items-center justify-between">
           <div>
             <h2 className="font-semibold text-slate-800">Sub Payables</h2>
-            <p className="text-xs text-slate-400 mt-0.5">Owed to sub contractors for completed jobs</p>
+            <p className="text-xs text-slate-400 mt-0.5">Owed to sub contractors for jobs already done</p>
           </div>
           <div className="flex items-center gap-6">
             <div className="text-right"><p className="text-xs text-slate-400">Owed</p><p className="text-xl font-bold text-amber-600">{dueMoney(subOwed)}</p></div>

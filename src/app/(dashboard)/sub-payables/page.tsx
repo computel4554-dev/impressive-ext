@@ -18,8 +18,9 @@ export default async function SubPayablesPage() {
 
   const { data: jobs } = await supabase
     .from("jobs")
-    .select("id,job_number,scheduled_at,service_type,service_types,amount_to_collect,sub_amount,sub_paid_at,sub_paid_note,customers(name),customer_properties(address,city),technicians!inner(id,is_subcontractor,users(full_name))")
-    .eq("status", "completed")
+    .select("id,job_number,status,scheduled_at,service_type,service_types,amount_to_collect,sub_amount,sub_paid_at,sub_paid_note,customers(name),customer_properties(address,city),technicians!inner(id,is_subcontractor,users(full_name))")
+    .in("status", ["completed", "scheduled", "in_progress", "needs_followup"])
+    .lte("scheduled_at", new Date().toISOString())
     .eq("technicians.is_subcontractor", true)
     .order("scheduled_at", { ascending: false })
     .limit(2000)
@@ -33,6 +34,7 @@ export default async function SubPayablesPage() {
       address: [(j.customer_properties as any)?.address, (j.customer_properties as any)?.city].filter(Boolean).join(", "),
       service: types.map((s: string) => serviceLabels[s] || s).join(", "),
       serviced_at: (j.scheduled_at || null) as string | null,
+      status: (j.status || "") as string,
       sub_id: ((j.technicians as any)?.id || "") as string,
       sub_name: ((j.technicians as any)?.users?.full_name || "Unknown") as string,
       job_total: Number(j.amount_to_collect) || 0,

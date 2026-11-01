@@ -9,6 +9,7 @@ type Row = {
   address: string
   service: string
   serviced_at: string | null
+  status: string
   sub_id: string
   sub_name: string
   job_total: number
@@ -157,7 +158,7 @@ export default function SubPayablesClient({ initialRows }: { initialRows: Row[] 
     <div className="p-6 space-y-5 max-w-5xl">
       <div>
         <h1 className="text-2xl font-bold text-slate-900">Sub Payables</h1>
-        <p className="text-sm text-slate-500 mt-0.5">What you owe sub contractors for completed jobs</p>
+        <p className="text-sm text-slate-500 mt-0.5">What you owe sub contractors for jobs already done (completed, or past their date)</p>
       </div>
 
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
@@ -274,6 +275,9 @@ export default function SubPayablesClient({ initialRows }: { initialRows: Row[] 
                       <p className="text-xs text-slate-400 truncate">
                         <Link href={"/jobs/" + r.id} className="hover:underline">{r.job_number}</Link>
                         {" - "}{fmtDate(r.serviced_at)}{" - "}{r.service}
+                        {r.status !== "completed" && (
+                          <span className="ml-1.5 px-1.5 py-0.5 rounded bg-slate-100 text-slate-500 text-[10px] font-semibold uppercase">{r.status.replace(/_/g, " ")}</span>
+                        )}
                       </p>
                       {r.address && <p className="text-xs text-slate-400 truncate">{r.address}</p>}
                     </div>
