@@ -16,10 +16,19 @@ export default function SMSConsentPage() {
   const [status, setStatus] = useState<"idle" | "success" | "error">("idle")
   const [errorMsg, setErrorMsg] = useState("")
 
-  const canSubmit = !!normalizeUSPhone(phone) && consent && !submitting
 
   async function handleSubmit() {
-    if (!canSubmit) return
+    if (submitting) return
+    if (!normalizeUSPhone(phone)) {
+      setErrorMsg("Please enter a valid 10-digit US mobile phone number.")
+      setStatus("error")
+      return
+    }
+    if (!consent) {
+      setErrorMsg("Please check the consent box to subscribe.")
+      setStatus("error")
+      return
+    }
     setSubmitting(true)
     setErrorMsg("")
     try {
@@ -84,6 +93,11 @@ export default function SMSConsentPage() {
               <p><strong>For help:</strong> Reply HELP or call (951) 279-3100.</p>
             </div>
 
+            <div className="bg-slate-50 rounded-lg p-4 space-y-1 text-xs text-slate-500">
+              <p className="font-semibold text-slate-700">Example message you may receive:</p>
+              <p className="italic">Impressive Exterminating: You have been assigned job IMP-2026-00123 - Customer Name at 123 Main St. Services: Pest Control. Date: Monday, October 5 at 9:00 AM.</p>
+            </div>
+
             <div className="border border-slate-200 rounded-xl p-4 space-y-4 bg-white">
               <div>
                 <label className="block text-xs font-semibold text-slate-500 mb-1.5 uppercase tracking-wide">
@@ -134,8 +148,9 @@ export default function SMSConsentPage() {
               )}
 
               <button
+                type="button"
                 onClick={handleSubmit}
-                disabled={!canSubmit}
+                disabled={submitting}
                 className="w-full py-3 rounded-xl text-sm font-bold text-white transition-all disabled:opacity-50"
                 style={{ background: "#1A56E8" }}>
                 {submitting ? "Submitting..." : "Agree & Subscribe"}

@@ -35,7 +35,8 @@ export async function POST(request: NextRequest) {
       return new NextResponse("Forbidden", { status: 403 })
     }
   } else {
-    console.warn("TWILIO_AUTH_TOKEN not set — skipping signature validation on /api/twilio/inbound")
+    console.error("TWILIO_AUTH_TOKEN not set; refusing /api/twilio/inbound request")
+    return new NextResponse("Server not configured", { status: 500 })
   }
 
   const from = (params["From"] || "").trim()
