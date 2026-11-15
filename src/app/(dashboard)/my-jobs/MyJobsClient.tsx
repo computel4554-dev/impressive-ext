@@ -436,7 +436,7 @@ export default function MyJobsClient({ jobs, technicianId, userName, customerRes
         <div className="relative">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
           <input type="text" name="q" defaultValue={searchQuery}
-            placeholder="Search your customers..."
+            placeholder="Search your customers by name, phone or city..."
             className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white shadow-sm" />
           {searchQuery && (
             <a href="/my-jobs" className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs font-semibold">Clear</a>
@@ -455,7 +455,7 @@ export default function MyJobsClient({ jobs, technicianId, userName, customerRes
               </div>
               <div className="flex-1 min-w-0">
                 <p className="font-semibold text-slate-800 text-sm">{c.name}</p>
-                <p className="text-xs text-slate-400 truncate">{c.phone_primary}</p>
+                <p className="text-xs text-slate-400 truncate">{c.phone_primary}{c.customer_properties?.[0]?.city ? " - " + c.customer_properties[0].city : ""}</p>
               </div>
               <span className="text-xs text-blue-600 font-semibold shrink-0">View →</span>
             </Link>

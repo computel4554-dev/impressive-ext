@@ -6,6 +6,7 @@ import { PhotosSection } from "./PhotosSection"
 import { AdminPhotoUpload } from "./AdminPhotoUpload"
 import { MaterialsSection } from "./MaterialsSection"
 import { DeleteJobButton } from "./DeleteJobButton"
+import { fumigationSlot, fumigationCost } from "@/lib/fumigation"
 
 const serviceTypes = [
   { value: "pest_control",        label: "Pest Control",        color: "#2563EB" },
@@ -141,6 +142,13 @@ export default function JobDetailClient({ job, technicians, properties = [] }: {
   const property = job.customer_properties as any
   const display = formatDisplay(displayAt)
 
+  function applyFumigationSlot(dateStr: string) {
+    const slot = fumigationSlot(dateStr)
+    if (!slot) return
+    setSchedTime(slot.time)
+    setDuration(slot.duration)
+  }
+
   async function handleSave() {
     setSaving(true)
     setError("")
@@ -162,7 +170,7 @@ export default function JobDetailClient({ job, technicians, properties = [] }: {
           service_types: selectedServices,
           service_subtype: showSubtype ? serviceSubtype : null,
           amount_to_collect: amountToCollect ? parseFloat(amountToCollect) : null,
-          tent_size_cuft: selectedServices.includes("tenting_preparing_details") && tentSize ? parseInt(tentSize) : null,
+          tent_size_cuft: (selectedServices.includes("tenting_preparing_details") || selectedServices.includes("fumigation")) && tentSize ? parseInt(tentSize) : null,
           hold_reason: status === "on_hold" ? holdReason : null,
           ...(isSub ? { sub_amount: subAmount ? parseFloat(subAmount) : null } : {}),
           ...(propertyId !== (job.property_id || "") ? { property_id: propertyId || null } : {}),
@@ -284,7 +292,7 @@ export default function JobDetailClient({ job, technicians, properties = [] }: {
             )}
           </label>
           <div className="grid grid-cols-3 gap-2">
-            {serviceTypes.map(s => {
+            {serviceTypes.filter(v => v.value !== "snap_traps" || selectedServices.includes("snap_traps")).map(s => {
               const isSelected = selectedServices.includes(s.value)
               return (
                 <button key={s.value} type="button" onClick={() => toggleService(s.value)}
@@ -340,7 +348,7 @@ export default function JobDetailClient({ job, technicians, properties = [] }: {
         <div className="grid grid-cols-3 gap-4">
           <div>
             <label className={labelClass}>Date</label>
-            <input type="date" value={schedDate} onChange={e => setSchedDate(e.target.value)} className={inputClass} />
+            <input type="date" value={schedDate} onChange={e => { setSchedDate(e.target.value); if (selectedServices.includes("fumigation")) applyFumigationSlot(e.target.value) }} className={inputClass} />
           </div>
           <div>
             <label className={labelClass}>Time</label>
@@ -353,7 +361,9 @@ export default function JobDetailClient({ job, technicians, properties = [] }: {
               <option value="60">1 hour</option>
               <option value="90">1.5 hours</option>
               <option value="120">2 hours</option>
+              <option value="150">2.5 hours</option>
               <option value="180">3 hours</option>
+              <option value="210">3.5 hours</option>
               <option value="240">4 hours</option>
               <option value="480">1 day</option>
               <option value="960">2 days</option>
@@ -427,7 +437,7 @@ export default function JobDetailClient({ job, technicians, properties = [] }: {
           )}
         </div>
 
-        {selectedServices.includes("tenting_preparing_details") && (
+        {(selectedServices.includes("tenting_preparing_details") || selectedServices.includes("fumigation")) && (
           <div className="bg-fuchsia-50 border border-fuchsia-200 rounded-xl p-4">
             <label className={labelClass}>Tent Size (cubic feet)</label>
             <div className="relative max-w-xs">
@@ -439,7 +449,20 @@ export default function JobDetailClient({ job, technicians, properties = [] }: {
           </div>
         )}
 
-        {status === "on_hold" && (
+        {selectedServices.includes("fumigation") && (
+          <div className="bg-slate-50 border border-slate-200 rounded-xl p-4 text-sm text-slate-600 space-y-2">
+            <p><span className="font-semibold text-slate-700">Fumigation schedule:</span> Mon-Thu 9:30 AM (2.5 h) - Fri-Sat 8:30 AM (3.5 h). Always finished by 12:00 PM so gas and utilities can be restored.</p>
+            {schedDate && new Date(schedDate + "T12:00:00Z").getUTCDay() === 0 && (
+              <p className="text-red-600 font-semibold">Sunday is not a work day. Pick another date.</p>
+            )}
+            <button type="button" onClick={() => applyFumigationSlot(schedDate)}
+              className="px-3 py-1.5 rounded-lg bg-slate-700 text-white text-xs font-semibold">
+              Apply fumigation time
+            </button>
+          </div>
+        )}
+
+{status === "on_hold" && (
           <div className="bg-amber-50 border border-amber-200 rounded-xl p-4">
             <label className={labelClass}>Why is this job on hold?</label>
             <input type="text" value={holdReason} maxLength={500}
@@ -466,7 +489,24 @@ export default function JobDetailClient({ job, technicians, properties = [] }: {
                 placeholder="0.00" />
             </div>
             <p className="text-xs text-slate-500 mt-1">Shows up in Sub Payables once the job is completed.</p>
+            {selectedServices.includes("fumigation") && Number(tentSize) > 0 && (() => {
+              const c = fumigationCost(Number(tentSize))
+              return (
+                <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-slate-600">
+                  <span>Fumigation rate: <b>${c.amount.toLocaleString("en-US")}</b> ({c.label})</span>
+                  <button type="button" onClick={() => setSubAmount(String(c.amount))}
+                    className="px-2.5 py-1 rounded-md bg-amber-600 text-white font-semibold">Use this amount</button>
+                </div>
+              )
+            })()}
             {job.sub_paid_note && <p className="text-xs text-slate-500 mt-1">{job.sub_paid_note}</p>}
+          </div>
+        )}
+
+        {job.technician_notes && (
+          <div className="bg-sky-50 border border-sky-200 rounded-xl p-4">
+            <label className={labelClass}>Technician Notes</label>
+            <p className="text-sm text-slate-700 whitespace-pre-wrap">{job.technician_notes}</p>
           </div>
         )}
 

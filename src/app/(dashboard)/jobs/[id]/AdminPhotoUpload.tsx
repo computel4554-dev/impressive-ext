@@ -3,7 +3,8 @@ import { useState, useRef } from "react"
 import { createClient } from "@/lib/supabase/client"
 import { Camera, ImagePlus } from "lucide-react"
 
-const MAX_VIDEO_SECONDS = 30
+const MAX_VIDEO_SECONDS = 180
+const MAX_VIDEO_MB = 50
 
 function withTimeout<T>(promise: Promise<T>, ms: number, message: string): Promise<T> {
   return new Promise((resolve, reject) => {
@@ -78,6 +79,9 @@ export function AdminPhotoUpload({ jobId }: { jobId: string }) {
 
   async function processAndUpload(file: File) {
     if (file.type.startsWith("video/")) {
+      if (file.size > MAX_VIDEO_MB * 1024 * 1024) {
+        throw new Error("Video is too large (" + Math.round(file.size / 1048576) + " MB). Max " + MAX_VIDEO_MB + " MB. Record at 720p or a shorter clip.")
+      }
       const duration = await getVideoDuration(file)
       if (duration > MAX_VIDEO_SECONDS) {
         throw new Error(`Video is too long (${Math.round(duration)}s). Max ${MAX_VIDEO_SECONDS} seconds.`)
@@ -134,7 +138,7 @@ export function AdminPhotoUpload({ jobId }: { jobId: string }) {
     setUploading(true)
     setError("")
     try {
-      await withTimeout(processAndUpload(file), 60000, "Upload timed out. Please check your connection and try again.")
+      await withTimeout(processAndUpload(file), 180000, "Upload timed out. Please check your connection and try again.")
       window.location.reload()
     } catch (err: any) {
       setError(err.message)
@@ -169,7 +173,7 @@ export function AdminPhotoUpload({ jobId }: { jobId: string }) {
         </label>
       </div>
 
-      <p className="text-[11px] text-slate-400">Videos are limited to {MAX_VIDEO_SECONDS} seconds.</p>
+      <p className="text-[11px] text-slate-400">Videos are limited to {MAX_VIDEO_SECONDS} seconds and {MAX_VIDEO_MB} MB.</p>
 
       {uploading && (
         <div className="w-full bg-slate-200 rounded-full h-1.5">

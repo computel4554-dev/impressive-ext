@@ -18,6 +18,8 @@ const CHEMICALS = [
   "Alpine WSG",
   "Shockwave",
   "Advion Gel",
+  "Snap Traps",
+  "Blue Traps",
 ]
 
 // Se guarda como una fila normal en job_materials para no tocar la base de datos
@@ -182,7 +184,7 @@ export function MaterialsSection({
                 type="text"
                 value={m.amount}
                 onChange={e => setAmount(i, e.target.value)}
-                placeholder="Amount (oz/ml)"
+                placeholder={/traps/i.test(m.chemical) ? "Qty" : "Amount (oz/ml)"}
                 className="w-28 px-2 py-1 rounded-lg border border-blue-200 text-xs bg-white focus:outline-none focus:ring-1 focus:ring-blue-400"
               />
             )}

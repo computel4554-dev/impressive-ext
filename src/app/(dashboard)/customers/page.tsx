@@ -23,11 +23,11 @@ export default async function CustomersPage({
       .order("name")
       .limit(50)
 
-    // Search by address
+    // Search by address or city
     const { data: byAddress } = await supabase
       .from("customer_properties")
       .select("customer_id,address,customers(id,name,customer_type,email,phone_primary,account_status)")
-      .ilike("address", `%${q}%`)
+      .or(`address.ilike.%${q.replace(/[,()]/g, " ")}%,city.ilike.%${q.replace(/[,()]/g, " ")}%`)
       .limit(50)
 
     const existingIds = new Set((byName || []).map((c: any) => c.id))
@@ -62,7 +62,7 @@ export default async function CustomersPage({
             type="text"
             name="q"
             defaultValue={q}
-            placeholder="Search by name, phone, email or address..."
+            placeholder="Search by name, phone, email, address or city..."
             className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white shadow-sm"
           />
           {q && (

@@ -1,6 +1,7 @@
 ﻿"use client"
 import { useState, useEffect, useRef } from "react"
 import { useRouter } from "next/navigation"
+import { fumigationSlot } from "@/lib/fumigation"
 
 const serviceTypes = [
   { value: "pest_control",        label: "Pest Control",          color: "#2563EB" },
@@ -46,7 +47,7 @@ const serviceTypes = [
   { value: "subterranean_full_subarea_treatment", label: "Subterranean Full Subarea Treatment", color: "#059669" },
   { value: "rodent_bait_stations", label: "Rodent Bait Stations", color: "#EA580C" },
   { value: "ornamental_pest", label: "Ornamental Pest", color: "#4F46E5" },
-  { value: "snap_traps", label: "Snap Traps", color: "#EA580C" },
+  // snap-traps-removed: ahora es material (Materials Used)
   { value: "tenting_preparing_details", label: "Tenting Preparing Details", color: "#C026D3" },
 ]
 
@@ -88,6 +89,12 @@ export default function NewJobClient({ technicians }: { technicians: any[] }) {
       }
       return [...prev, value]
     })
+  }
+
+  function applyFumigationSlot(dateStr: string) {
+    const slot = fumigationSlot(dateStr)
+    if (!slot) return
+    setForm(prev => ({ ...prev, scheduled_time: slot.time, duration: slot.duration }))
   }
 
   const showSubtype = selectedServices.includes("real_estate")
@@ -309,7 +316,7 @@ export default function NewJobClient({ technicians }: { technicians: any[] }) {
             )}
           </div>
 
-          {selectedServices.includes("tenting_preparing_details") && (
+          {(selectedServices.includes("tenting_preparing_details") || selectedServices.includes("fumigation")) && (
             <div className="bg-fuchsia-50 border border-fuchsia-200 rounded-xl p-4">
               <label className={labelClass}>Tent Size (cubic feet)</label>
               <div className="relative max-w-xs">
@@ -321,7 +328,20 @@ export default function NewJobClient({ technicians }: { technicians: any[] }) {
             </div>
           )}
 
-          {/* Real Estate subtype */}
+          {selectedServices.includes("fumigation") && (
+          <div className="bg-slate-50 border border-slate-200 rounded-xl p-4 text-sm text-slate-600 space-y-2">
+            <p><span className="font-semibold text-slate-700">Fumigation schedule:</span> Mon-Thu 9:30 AM (2.5 h) - Fri-Sat 8:30 AM (3.5 h). Always finished by 12:00 PM so gas and utilities can be restored.</p>
+            {form.scheduled_date && new Date(form.scheduled_date + "T12:00:00Z").getUTCDay() === 0 && (
+              <p className="text-red-600 font-semibold">Sunday is not a work day. Pick another date.</p>
+            )}
+            <button type="button" onClick={() => applyFumigationSlot(form.scheduled_date)}
+              className="px-3 py-1.5 rounded-lg bg-slate-700 text-white text-xs font-semibold">
+              Apply fumigation time
+            </button>
+          </div>
+        )}
+
+{/* Real Estate subtype */}
           {showSubtype && (
             <div className="bg-sky-50 border border-sky-200 rounded-xl p-4">
               <label className={labelClass}>Real Estate — Client Type</label>
@@ -363,7 +383,7 @@ export default function NewJobClient({ technicians }: { technicians: any[] }) {
           <div className="grid grid-cols-3 gap-4">
             <div>
               <label className={labelClass}>Date</label>
-              <input type="date" value={form.scheduled_date} onChange={e => set("scheduled_date", e.target.value)} className={inputClass} />
+              <input type="date" value={form.scheduled_date} onChange={e => { set("scheduled_date", e.target.value); if (selectedServices.includes("fumigation")) applyFumigationSlot(e.target.value) }} className={inputClass} />
             </div>
             <div>
               <label className={labelClass}>Time</label>
@@ -376,7 +396,9 @@ export default function NewJobClient({ technicians }: { technicians: any[] }) {
                 <option value="60">1 hour</option>
                 <option value="90">1.5 hours</option>
                 <option value="120">2 hours</option>
+                <option value="150">2.5 hours</option>
                 <option value="180">3 hours</option>
+                <option value="210">3.5 hours</option>
                 <option value="240">4 hours</option>
                 <option value="480">1 day</option>
                 <option value="960">2 days</option>

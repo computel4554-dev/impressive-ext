@@ -105,9 +105,12 @@ export function PhotoUpload({ jobId }: { jobId: string }) {
     const isVideo = file.type.startsWith("video/")
 
     if (isVideo) {
+      if (file.size > 50 * 1024 * 1024) {
+        throw new Error("Video is too large (" + Math.round(file.size / 1048576) + " MB). Max 50 MB. Record at 720p or a shorter clip.")
+      }
       const duration = await getVideoDuration(file)
-      if (duration > 30) {
-        throw new Error("Videos must be 30 seconds or shorter. Please record a shorter clip.")
+      if (duration > 180) {
+        throw new Error("Videos must be 3 minutes (180 seconds) or shorter. Please record a shorter clip.")
       }
 
       const ext = (file.name.split(".").pop() || "mp4").toLowerCase()
@@ -165,7 +168,7 @@ export function PhotoUpload({ jobId }: { jobId: string }) {
     try {
       await withTimeout(
         processAndUpload(file),
-        60000,
+        180000,
         "This is taking too long — check your connection and try again."
       )
       await loadPhotos()
@@ -179,6 +182,7 @@ export function PhotoUpload({ jobId }: { jobId: string }) {
   }
 
   async function handleDelete(photo: any) {
+    if (!window.confirm("Delete this file? This cannot be undone.")) return
     setDeleting(photo.id)
     try {
       await supabase.storage.from("job-photos").remove([photo.storage_key])
@@ -251,7 +255,7 @@ export function PhotoUpload({ jobId }: { jobId: string }) {
                 <button
                   onClick={() => handleDelete(photo)}
                   disabled={deleting === photo.id}
-                  className="absolute top-1 right-1 w-7 h-7 rounded-full bg-red-600 text-white flex items-center justify-center shadow-sm active:scale-95">
+                  className="absolute top-1 left-1 w-7 h-7 rounded-full bg-red-600 text-white flex items-center justify-center shadow-sm active:scale-95">
                   {deleting === photo.id
                     ? <span className="text-xs">...</span>
                     : <Trash2 className="h-3.5 w-3.5" />}

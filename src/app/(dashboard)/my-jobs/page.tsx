@@ -58,11 +58,20 @@ export default async function MyJobsPage({
     const customerIds = [...new Set((myJobs || []).map((j: any) => j.customer_id))]
 
     if (customerIds.length > 0) {
+      const safe = q.replace(/[,()%*]/g, " ").trim() || "~"
+      const { data: cityProps } = await supabase
+        .from("customer_properties")
+        .select("customer_id")
+        .in("customer_id", customerIds)
+        .ilike("city", `%${safe}%`)
+      const cityIds = [...new Set((cityProps || []).map((p: any) => p.customer_id))]
+      const orParts = [`name.ilike.%${safe}%`, `phone_primary.ilike.%${safe}%`]
+      if (cityIds.length > 0) orParts.push(`id.in.(${cityIds.join(",")})`)
       const { data: customers } = await supabase
         .from("customers")
         .select("id,name,phone_primary,email,customer_properties(address,city)")
         .in("id", customerIds)
-        .or(`name.ilike.%${q}%,phone_primary.ilike.%${q}%`)
+        .or(orParts.join(","))
         .limit(8)
       customerResults = customers || []
     }

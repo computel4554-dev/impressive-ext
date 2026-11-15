@@ -1,5 +1,6 @@
 ﻿import { createClient } from "@/lib/supabase/server"
 import { serviceLabels, serviceColors, serviceEmojis } from "@/lib/service-config"
+import { holidayName } from "@/lib/us-holidays"
 
 const DAYS_SHORT = ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"]
 const MONTHS = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"]
@@ -304,6 +305,12 @@ export default async function SchedulePage({
               </div>
             </div>
 
+            {holidayName(targetPacific) && (
+              <div className="px-2 py-1 bg-red-50 border-b border-red-100 text-xs font-semibold text-red-700 truncate" title={holidayName(targetPacific) || ""}>
+                US Holiday: {holidayName(targetPacific)}
+              </div>
+            )}
+
             {dayJobsAllDay.length > 0 && (
               <div className="border-b border-slate-200 bg-slate-50 px-2 py-1.5">
                 <p className="text-xs text-slate-400 mb-1">All day</p>
@@ -373,6 +380,12 @@ export default async function SchedulePage({
                         {dayNum}
                       </div>
                     </a>
+
+                    {holidayName(dayStr) && (
+                      <div className="px-1 py-0.5 bg-red-50 border-b border-red-100 text-[10px] leading-tight font-semibold text-red-700 truncate" title={holidayName(dayStr) || ""}>
+                        {holidayName(dayStr)}
+                      </div>
+                    )}
 
                     {allDayJobs.length > 0 && (
                       <div className="border-b border-slate-200 bg-slate-50 px-1 py-1">

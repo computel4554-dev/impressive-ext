@@ -22,6 +22,7 @@ export function PhotosSection({ jobId }: { jobId: string }) {
   useEffect(() => { loadPhotos() }, [jobId])
 
   async function handleDelete(photo: any) {
+    if (!window.confirm("Delete this file? This cannot be undone.")) return
     setDeleting(photo.id)
     try {
       await supabase.storage.from("job-photos").remove([photo.storage_key])
@@ -65,7 +66,7 @@ export function PhotosSection({ jobId }: { jobId: string }) {
                 <button
                   onClick={() => handleDelete(photo)}
                   disabled={deleting === photo.id}
-                  className="absolute top-1 right-1 w-7 h-7 rounded-full bg-red-600 text-white flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity shadow-sm"
+                  className="absolute top-1 left-1 w-7 h-7 rounded-full bg-red-600 text-white flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity shadow-sm"
                   title="Delete">
                   {deleting === photo.id
                     ? <span className="text-xs">...</span>
