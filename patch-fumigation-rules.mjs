@@ -1,6 +1,7 @@
 // patch-fumigation-rules.mjs
 // Reglas de fumigacion (confirmadas por Alonso):
 //  - $36 por M (1,000 pies cubicos), redondeado hacia arriba. Minimo 25 M = $900.
+//  - El tent size se escribe en M (30 = 30,000 pies cubicos); 1000 o mas se toma como pies cubicos.
 //  - Al sub-contratista se le suma el cargo de gobierno de $8 en todo trabajo.
 //  - Lunes a jueves: 9:30 AM, 2.5 dias. Viernes, sabado y domingo: 8:30 AM, 3.5 dias.
 //    (convencion de la app: 1 dia = 480 min -> 2.5 dias = 1200, 3.5 dias = 1680)
@@ -11,6 +12,7 @@ import path from "node:path"
 import os from "node:os"
 
 const MARKER = "PATCH:fumigation-rules-v2"
+const MARKER_LIB = "PATCH:fumigation-rules-v3"
 const root = process.cwd()
 
 function fail(msg) {
@@ -42,25 +44,31 @@ const skipped = []
 // ---------- 1. src/lib/fumigation.ts ----------
 {
   const f = load("src/lib/fumigation.ts")
-  if (f.text.includes(MARKER)) skipped.push(f.rel)
+  if (f.text.includes(MARKER_LIB)) skipped.push(f.rel)
   else {
     for (const a of ["export function fumigationCost", "export function fumigationSlot", "FUMIGATION_RATE_OVER_MIN"]) {
       if (!f.text.includes(a)) fail(f.rel + ": no se encontro el ancla '" + a + "'")
     }
     const newText = [
-      "// " + MARKER,
+      "// " + MARKER_LIB,
       "// Precio que se le debe al subcontratista por una fumigacion.",
       "// Se mide en miles de pies cubicos (M), redondeado hacia arriba, a $36 por M.",
       "// Hasta 25 M se paga el minimo de $900 (25 M x $36). Arriba de 25 M, M x $36.",
       "// A todo trabajo se le suma el cargo de gobierno de $8.",
+      "// Tent size: la oficina lo escribe en M (30 = 30,000 pies cubicos). Si el numero es 1000 o mas, se toma como pies cubicos.",
       "export const FUMIGATION_MIN_M = 25",
       "export const FUMIGATION_RATE = 36",
       "export const FUMIGATION_MIN_CHARGE = FUMIGATION_MIN_M * FUMIGATION_RATE",
       "export const FUMIGATION_RATE_OVER_MIN = FUMIGATION_RATE",
       "export const FUMIGATION_GOV_FEE = 8",
       "",
-      "export function fumigationCost(cubicFeet: number) {",
-      "  const m = Math.max(1, Math.ceil(cubicFeet / 1000))",
+      "export function tentSizeToM(size: number) {",
+      "  if (!(size > 0)) return 0",
+      "  return Math.ceil(size < 1000 ? size : size / 1000)",
+      "}",
+      "",
+      "export function fumigationCost(tentSize: number) {",
+      "  const m = Math.max(1, tentSizeToM(tentSize))",
       "  const base = m <= FUMIGATION_MIN_M ? FUMIGATION_MIN_CHARGE : m * FUMIGATION_RATE",
       "  const baseLabel = m < FUMIGATION_MIN_M",
       "    ? m + \" M, minimum $\" + FUMIGATION_MIN_CHARGE",
@@ -110,6 +118,35 @@ function addDurationOptions(rel) {
 }
 addDurationOptions("src/app/(dashboard)/jobs/new/NewJobClient.tsx")
 addDurationOptions("src/app/(dashboard)/jobs/[id]/JobDetailClient.tsx")
+
+// ---------- 2b. Etiqueta del tent size en M ----------
+function relabelTentSize(rel) {
+  const f = load(rel)
+  if (f.text.includes("Tent Size (M = 1,000 cu ft)")) { skipped.push(f.rel + " [label]"); return }
+  const anchor = "Tent Size (cubic feet)</label>"
+  const count = f.text.split(anchor).length - 1
+  if (count !== 1) fail(rel + ": se esperaba 1 etiqueta 'Tent Size (cubic feet)' y hay " + count)
+  const prev = changes.find(c => c.file.rel === rel)
+  const base = prev ? prev.newText : f.text
+  const newText = base.replace(anchor, "Tent Size (M = 1,000 cu ft)</label>")
+  if (prev) prev.newText = newText
+  else changes.push({ file: f, newText })
+}
+relabelTentSize("src/app/(dashboard)/jobs/new/NewJobClient.tsx")
+relabelTentSize("src/app/(dashboard)/jobs/[id]/JobDetailClient.tsx")
+
+{
+  const f = load("src/app/(dashboard)/my-jobs/MyJobsClient.tsx")
+  const anchor = '{Number(job.tent_size_cuft).toLocaleString("en-US")} cu ft</p>'
+  if (f.text.includes(MARKER)) skipped.push(f.rel)
+  else {
+    const count = f.text.split(anchor).length - 1
+    if (count !== 1) fail(f.rel + ": se esperaba 1 ancla del tent size y hay " + count)
+    const newText = f.text.replace(anchor,
+      '{Number(job.tent_size_cuft) < 1000 ? job.tent_size_cuft + " M (" + (Number(job.tent_size_cuft) * 1000).toLocaleString("en-US") + " cu ft)" : Number(job.tent_size_cuft).toLocaleString("en-US") + " cu ft"}{/* ' + MARKER + ' */}</p>')
+    changes.push({ file: f, newText })
+  }
+}
 
 // ---------- 3. Calendario: mostrar 2.5d / 3.5d ----------
 {

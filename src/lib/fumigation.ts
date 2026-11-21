@@ -1,16 +1,22 @@
-// PATCH:fumigation-rules-v2
+// PATCH:fumigation-rules-v3
 // Precio que se le debe al subcontratista por una fumigacion.
 // Se mide en miles de pies cubicos (M), redondeado hacia arriba, a $36 por M.
 // Hasta 25 M se paga el minimo de $900 (25 M x $36). Arriba de 25 M, M x $36.
 // A todo trabajo se le suma el cargo de gobierno de $8.
+// Tent size: la oficina lo escribe en M (30 = 30,000 pies cubicos). Si el numero es 1000 o mas, se toma como pies cubicos.
 export const FUMIGATION_MIN_M = 25
 export const FUMIGATION_RATE = 36
 export const FUMIGATION_MIN_CHARGE = FUMIGATION_MIN_M * FUMIGATION_RATE
 export const FUMIGATION_RATE_OVER_MIN = FUMIGATION_RATE
 export const FUMIGATION_GOV_FEE = 8
 
-export function fumigationCost(cubicFeet: number) {
-  const m = Math.max(1, Math.ceil(cubicFeet / 1000))
+export function tentSizeToM(size: number) {
+  if (!(size > 0)) return 0
+  return Math.ceil(size < 1000 ? size : size / 1000)
+}
+
+export function fumigationCost(tentSize: number) {
+  const m = Math.max(1, tentSizeToM(tentSize))
   const base = m <= FUMIGATION_MIN_M ? FUMIGATION_MIN_CHARGE : m * FUMIGATION_RATE
   const baseLabel = m < FUMIGATION_MIN_M
     ? m + " M, minimum $" + FUMIGATION_MIN_CHARGE

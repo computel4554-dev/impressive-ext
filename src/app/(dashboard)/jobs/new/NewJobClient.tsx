@@ -318,7 +318,7 @@ export default function NewJobClient({ technicians }: { technicians: any[] }) {
 
           {(selectedServices.includes("tenting_preparing_details") || selectedServices.includes("fumigation")) && (
             <div className="bg-fuchsia-50 border border-fuchsia-200 rounded-xl p-4">
-              <label className={labelClass}>Tent Size (cubic feet)</label>
+              <label className={labelClass}>Tent Size (M = 1,000 cu ft)</label>
               <div className="relative max-w-xs">
                 <input type="number" min="0" step="1" value={form.tent_size_cuft}
                   onChange={e => set("tent_size_cuft", e.target.value)}
