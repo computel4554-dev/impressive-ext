@@ -367,7 +367,9 @@ export default function JobDetailClient({ job, technicians, properties = [] }: {
               <option value="240">4 hours</option>
               <option value="480">1 day</option>
               <option value="960">2 days</option>
+              <option value="1200">2.5 days</option>{/* PATCH:fumigation-rules-v2 */}
               <option value="1440">3 days</option>
+              <option value="1680">3.5 days</option>
               <option value="1920">4 days</option>
               <option value="2400">5 days</option>
             </select>

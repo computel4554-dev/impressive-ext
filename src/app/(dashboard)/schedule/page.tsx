@@ -221,7 +221,7 @@ export default async function SchedulePage({
   function AllDayBlock({ job }: { job: any }) {
     const color = serviceColors[job.service_type] || "#6B7280"
     const emoji = serviceEmojis[job.service_type] || "📋"
-    const d = Math.round((job.estimated_duration_min || 480) / 480)
+    const d = Math.round((job.estimated_duration_min || 480) / 240) / 2 // PATCH:fumigation-rules-v2
     return (
       <a href={"/jobs/" + job.id}
         className="block rounded-md px-2 py-1 text-white text-xs font-semibold truncate hover:opacity-90 mb-1"

@@ -1,28 +1,39 @@
+// PATCH:fumigation-rules-v2
 // Precio que se le debe al subcontratista por una fumigacion.
-// Se mide en miles de pies cubicos (M), redondeado hacia arriba.
-// Hasta 25 M se cobra el minimo de $900 (25 M x $36). Arriba de 25 M, todo a $35 por M.
+// Se mide en miles de pies cubicos (M), redondeado hacia arriba, a $36 por M.
+// Hasta 25 M se paga el minimo de $900 (25 M x $36). Arriba de 25 M, M x $36.
+// A todo trabajo se le suma el cargo de gobierno de $8.
 export const FUMIGATION_MIN_M = 25
-export const FUMIGATION_MIN_CHARGE = 900
-export const FUMIGATION_RATE_OVER_MIN = 35
+export const FUMIGATION_RATE = 36
+export const FUMIGATION_MIN_CHARGE = FUMIGATION_MIN_M * FUMIGATION_RATE
+export const FUMIGATION_RATE_OVER_MIN = FUMIGATION_RATE
+export const FUMIGATION_GOV_FEE = 8
 
 export function fumigationCost(cubicFeet: number) {
   const m = Math.max(1, Math.ceil(cubicFeet / 1000))
-  if (m <= FUMIGATION_MIN_M) {
-    return {
-      m,
-      amount: FUMIGATION_MIN_CHARGE,
-      label: m < FUMIGATION_MIN_M ? m + " M, minimum charge" : m + " M x $36",
-    }
+  const base = m <= FUMIGATION_MIN_M ? FUMIGATION_MIN_CHARGE : m * FUMIGATION_RATE
+  const baseLabel = m < FUMIGATION_MIN_M
+    ? m + " M, minimum $" + FUMIGATION_MIN_CHARGE
+    : m + " M x $" + FUMIGATION_RATE
+  return {
+    m,
+    base,
+    govFee: FUMIGATION_GOV_FEE,
+    amount: base + FUMIGATION_GOV_FEE,
+    label: baseLabel + " + $" + FUMIGATION_GOV_FEE + " gov fee",
   }
-  return { m, amount: m * FUMIGATION_RATE_OVER_MIN, label: m + " M x $" + FUMIGATION_RATE_OVER_MIN }
 }
 
-// Horario fijo de fumigacion. Siempre termina a las 12:00 PM (se restablecen gas y servicios).
-// Lunes a jueves: 9:30 AM, 2.5 horas. Viernes y sabado: 8:30 AM, 3.5 horas. Domingo no se trabaja.
+// Horario fijo de fumigacion. Siempre se entrega a las 12:00 PM (se restablecen gas y servicios).
+// Lunes a jueves: 9:30 AM, 2.5 dias. Viernes, sabado y domingo: 8:30 AM, 3.5 dias.
+// Duracion en minutos con la convencion de la app (1 dia = 480 min).
+export const FUMIGATION_DURATION_MON_THU = "1200"
+export const FUMIGATION_DURATION_FRI_SUN = "1680"
+
 export function fumigationSlot(dateStr: string): { time: string; duration: string } | null {
   if (!dateStr) return null
   const dow = new Date(dateStr + "T12:00:00Z").getUTCDay()
-  if (dow >= 1 && dow <= 4) return { time: "09:30", duration: "150" }
-  if (dow === 5 || dow === 6) return { time: "08:30", duration: "210" }
-  return null
+  if (Number.isNaN(dow)) return null
+  if (dow >= 1 && dow <= 4) return { time: "09:30", duration: FUMIGATION_DURATION_MON_THU }
+  return { time: "08:30", duration: FUMIGATION_DURATION_FRI_SUN }
 }
