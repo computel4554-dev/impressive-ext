@@ -24,6 +24,7 @@ const serviceLabels: Record<string,string> = {
   rodent_inspection: "Rodent Inspection", rodent_exclusion: "Rodent Exclusion",
   wasp_removal: "Wasp Removal", bedbug_treatment: "Bedbug Treatment",
   bedbug_inspection: "Bedbug Inspection",
+  crew_work: "Crew Work Real Estate", quote_over_the_phone: "Quote Over the Phone", /* PATCH:services-crew-quote-v1 */
 }
 
 export default async function JobsPage({

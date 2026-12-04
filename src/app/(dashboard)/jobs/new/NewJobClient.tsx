@@ -22,7 +22,7 @@ const serviceTypes = [
   { value: "mosquito_control",    label: "Mosquito Control",      color: "#0D9488" },
   { value: "ant_elimination",     label: "Ant Elimination",       color: "#B91C1C" },
   { value: "fumigation",          label: "Fumigation",            color: "#475569" },
-  { value: "crew_work",           label: "Crew Work",             color: "#1E3A5F" },
+  { value: "crew_work",           label: "Crew Work Real Estate",             color: "#1E3A5F" },
   { value: "local_treatment",     label: "Local Treatment",       color: "#166534" },
   { value: "sign_off_wood",       label: "Sign off Wood",         color: "#C2410C" },
   { value: "fume_bags_drop_off",  label: "Fume Bags Drop Off",    color: "#854D0E" },
@@ -49,6 +49,7 @@ const serviceTypes = [
   { value: "ornamental_pest", label: "Ornamental Pest", color: "#4F46E5" },
   // snap-traps-removed: ahora es material (Materials Used)
   { value: "tenting_preparing_details", label: "Tenting Preparing Details", color: "#C026D3" },
+  { value: "quote_over_the_phone", label: "Quote Over the Phone", color: "#0EA5E9" }, // PATCH:services-crew-quote-v1
 ]
 
 const realEstateSubtypes = [

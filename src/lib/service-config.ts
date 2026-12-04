@@ -1,4 +1,5 @@
-﻿export const serviceLabels: Record<string,string> = {
+﻿export const serviceLabels: Record<string,string> = { // PATCH:services-crew-quote-v1
+  quote_over_the_phone: "Quote Over the Phone",
   pest_control:        "Pest Control",
   termite_inspection:  "Termite Inspection",
   wood_repair:         "Wood Repair",
@@ -17,7 +18,7 @@
   mosquito_control:    "Mosquito Control",
   ant_elimination:     "Ant Elimination",
   fumigation:          "Fumigation",
-  crew_work:           "Crew Work",
+  crew_work:           "Crew Work Real Estate",
   local_treatment:     "Local Treatment",
   sign_off_wood:       "Sign off on Wood Repairs",
   fume_bags_drop_off:  "Fume Bags Drop Off",
@@ -47,6 +48,7 @@
 }
 
 export const serviceEmojis: Record<string,string> = {
+  quote_over_the_phone: "☎️",
   pest_control:        "🪲",
   termite_inspection:  "🏠",
   wood_repair:         "🔨",
@@ -95,6 +97,7 @@ export const serviceEmojis: Record<string,string> = {
 }
 
 export const serviceColors: Record<string,string> = {
+  quote_over_the_phone: "#0EA5E9",
   pest_control:        "#2563EB",
   termite_inspection:  "#16A34A",
   wood_repair:         "#EA580C",
@@ -143,6 +146,7 @@ export const serviceColors: Record<string,string> = {
 }
 
 export const serviceColorsBg: Record<string,string> = {
+  quote_over_the_phone: "bg-sky-100 border-sky-400 text-sky-800",
   pest_control:        "bg-blue-100 border-blue-400 text-blue-800",
   termite_inspection:  "bg-green-100 border-green-400 text-green-800",
   wood_repair:         "bg-orange-100 border-orange-400 text-orange-800",

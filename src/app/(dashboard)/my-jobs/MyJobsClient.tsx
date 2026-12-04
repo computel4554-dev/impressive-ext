@@ -22,7 +22,7 @@ const serviceLabels: Record<string,string> = {
   rodent_exclusion: "Rodent Exclusion", wasp_removal: "Wasp Removal",
   bedbug_treatment: "Bedbug Treatment", bedbug_inspection: "Bedbug Inspection",
   mosquito_control: "Mosquito Control", ant_elimination: "Ant Elimination",
-  fumigation: "Fumigation", crew_work: "Crew Work", local_treatment: "Local Treatment",
+  fumigation: "Fumigation", crew_work: "Crew Work Real Estate", quote_over_the_phone: "Quote Over the Phone", /* PATCH:services-crew-quote-v1 */ local_treatment: "Local Treatment",
   sign_off_wood: "Sign off on Wood Repairs", fume_bags_drop_off: "Fume Bags Drop Off",
   alonso_personal_day: "Alonso Personal Day", spiders: "Spiders",
   rodent_follow_up: "Rodent Follow Up", under_contract_pm: "Under Contract PM",
