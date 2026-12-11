@@ -222,11 +222,14 @@ export default async function SchedulePage({
     const color = serviceColors[job.service_type] || "#6B7280"
     const emoji = serviceEmojis[job.service_type] || "📋"
     const d = Math.round((job.estimated_duration_min || 480) / 240) / 2 // PATCH:fumigation-rules-v2
+    const svcList: string[] = job.service_types?.length ? job.service_types : (job.service_type ? [job.service_type] : []) // PATCH:schedule-allday-service-v1
+    const svcLabel = svcList.map((s: string) => serviceLabels[s] || s).join(", ")
     return (
       <a href={"/jobs/" + job.id}
         className="block rounded-md px-2 py-1 text-white text-xs font-semibold truncate hover:opacity-90 mb-1"
+        title={[(job.customers as any)?.name, svcLabel, (job.customer_properties as any)?.city].filter(Boolean).join(" · ")}
         style={{ background: color }}>
-        {emoji} {(job.customers as any)?.name}{(job.customer_properties as any)?.city ? " · " + (job.customer_properties as any).city : ""} · {d}d
+        {emoji} {(job.customers as any)?.name}{svcLabel ? " · " + svcLabel : ""}{(job.customer_properties as any)?.city ? " · " + (job.customer_properties as any).city : ""} · {d}d
       </a>
     )
   }
