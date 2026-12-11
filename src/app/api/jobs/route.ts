@@ -4,6 +4,7 @@ import { syncJobToCalendar } from "@/lib/google-calendar"
 import { sendSMS, jobAssignedMessage } from "@/lib/sms"
 import { requireRole } from "@/lib/api-auth"
 import { addDaysLA, laParts } from "@/lib/la-time"
+import { ensureContractPmSchedule } from "@/lib/contract-pm"
 
 export async function POST(request: NextRequest) {
    const auth = await requireRole(["owner", "dispatcher"])
@@ -168,31 +169,13 @@ if (finalServiceTypes.includes("rodent_follow_up")) {
   }
 }
 
-if (finalServiceTypes.includes("under_contract_pm")) {
-  // Create monthly Wednesday jobs indefinitely (12 months as default batch)
-  if (scheduled_at) {
-    const startDate = new Date(scheduled_at)
-    for (let month = 1; month <= 12; month++) {
-      const nextDate = new Date(startDate)
-      nextDate.setMonth(nextDate.getMonth() + month)
-      // Move to next Wednesday if not already Wednesday
-      const dayOfWeek = nextDate.getDay()
-      const daysToWed = (3 - dayOfWeek + 7) % 7
-      nextDate.setDate(nextDate.getDate() + daysToWed)
-      await supabase.from("jobs").insert({
-        customer_id: customerId,
-        property_id: propertyId,
-        service_type: "under_contract_pm",
-        service_types: ["under_contract_pm"],
-        status: "scheduled",
-        priority: "normal",
-        scheduled_at: nextDate.toISOString(),
-        estimated_duration_min: parseInt(duration),
-        office_notes: `Under Contract PM - Monthly visit ${month + 1}`,
-        technician_id: technician_id || null,
-      })
-    }
-  }
+if (finalServiceTypes.includes("under_contract_pm") && scheduled_at) {
+  // PATCH:contract-pm-v1: visitas mensuales el 2do miercoles, 12 meses, sin duplicar meses ya agendados
+  await ensureContractPmSchedule(
+    supabase,
+    { customer_id: customerId, property_id: propertyId, technician_id: technician_id || null, estimated_duration_min: parseInt(duration) || 60 },
+    new Date(scheduled_at)
+  )
 }
     // Rodent Bait Stations: 6 visitas en total (esta + 5 mas, cada 30 dias)
     if (finalServiceTypes.includes("rodent_bait_stations") && scheduled_at) {

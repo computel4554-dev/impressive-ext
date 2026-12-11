@@ -4,6 +4,7 @@ import { sendSMS, jobRescheduledMessage, jobAssignedMessage } from "@/lib/sms"
 import { syncJobToCalendar } from "@/lib/google-calendar"
 import { requireRole } from "@/lib/api-auth"
 import { addDaysLA } from "@/lib/la-time"
+import { ensureContractPmSchedule } from "@/lib/contract-pm"
 async function createFollowUpJob(
   supabase: any,
   currentJob: any,
@@ -75,7 +76,7 @@ export async function PATCH(request: NextRequest, { params }: { params: { id: st
     }
     const { data: currentJob } = await supabase
       .from("jobs")
-      .select("status, service_types, technician_id, scheduled_at, job_number, gcal_event_id, service_type, customer_id, property_id, customers(name), customer_properties(address), technician:technicians(users(full_name))")
+      .select("status, service_types, technician_id, scheduled_at, estimated_duration_min, job_number, gcal_event_id, service_type, customer_id, property_id, customers(name), customer_properties(address), technician:technicians(users(full_name))")
       .eq("id", params.id)
       .single()
 
@@ -219,6 +220,20 @@ export async function PATCH(request: NextRequest, { params }: { params: { id: st
             )
           }
         }
+      }
+
+      // PATCH:contract-pm-v1: Under Contract PM -> mantener 12 meses agendados (2do miercoles), sin duplicar
+      if (completedTypes.includes("under_contract_pm") || finalServiceType === "under_contract_pm") {
+        await ensureContractPmSchedule(
+          supabase,
+          {
+            customer_id: currentJob?.customer_id,
+            property_id: currentJob?.property_id,
+            technician_id: baseJob.technician_id || null,
+            estimated_duration_min: (currentJob as any)?.estimated_duration_min || 60,
+          },
+          new Date(currentJob?.scheduled_at || now)
+        )
       }
 
       // Pest control -> seguimiento a los 6 meses (sin cambios)
