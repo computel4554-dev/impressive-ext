@@ -28,6 +28,9 @@ export async function middleware(request: NextRequest) {
   const isPublicPath = path.startsWith("/_next") ||
     path.startsWith("/api") ||
     path.startsWith("/sms-consent") ||
+    // PATCH:a2p-pages-v1: politicas publicas para Twilio A2P
+    path === "/privacy" ||
+    path === "/terms" ||
     path === "/favicon.ico"
 
   if (isPublicPath) return supabaseResponse
