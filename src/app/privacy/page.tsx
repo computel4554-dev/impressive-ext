@@ -58,7 +58,7 @@ export default function PrivacyPage() {
                 promotional purposes.
               </strong>{" "}
               Text messaging originator opt-in data and consent are excluded from any information sharing and
-              will not be shared with any third parties. We do not sell or rent your personal information.
+              will not be shared with any third parties. We do not sell or share your SMS opt-in data or personal information with third parties for marketing purposes.
             </p>
           </section>
 
