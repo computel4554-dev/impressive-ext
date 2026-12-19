@@ -33,11 +33,11 @@ export async function sendSMS(to: string, message: string) {
 }
 
 export function jobAssignedMessage(jobNumber: string, customerName: string, date: string, time: string, address: string) {
-  return `Impressive Exterminating: You have been assigned job ${jobNumber} - ${customerName} at ${address}. Date: ${date} at ${time}. Check the app for details.`
+  return `Impressive Exterminating: You have been assigned job ${jobNumber} - ${customerName} at ${address}. Date: ${date} at ${time}. Check the app for details. Reply STOP to opt out.` // PATCH:sms-fixes-v1
 }
 
 export function jobRescheduledMessage(jobNumber: string, customerName: string, date: string, time: string) {
-  return `Impressive Exterminating: Job ${jobNumber} - ${customerName} has been rescheduled to ${date} at ${time}. Check the app for details.`
+  return `Impressive Exterminating: Job ${jobNumber} - ${customerName} has been rescheduled to ${date} at ${time}. Check the app for details. Reply STOP to opt out.` // PATCH:sms-fixes-v1
 }
 export function paymentPendingMessage(technicianName: string, customerName: string, jobNumber: string, amount: number) {
   return `ImpressiveOps: ${technicianName} reports payment of $${amount.toFixed(2)} was NOT collected at job ${jobNumber} - ${customerName}. Follow up needed.`

@@ -318,7 +318,11 @@ export async function PATCH(request: NextRequest, { params }: { params: { id: st
 
         if (technician_id !== currentJob?.technician_id) {
           await sendSMS(techUser.phone, jobAssignedMessage(jobNumber, customerName, dateStr, timeStr, address))
-        } else if (scheduled_at !== currentJob?.scheduled_at) {
+        } else if (
+          // PATCH:sms-fixes-v1: comparar la hora real, no el texto (antes cada Save mandaba "rescheduled")
+          !currentJob?.scheduled_at ||
+          Math.abs(new Date(scheduled_at).getTime() - new Date(currentJob.scheduled_at).getTime()) >= 60000
+        ) {
           await sendSMS(techUser.phone, jobRescheduledMessage(jobNumber, customerName, dateStr, timeStr))
         }
       }

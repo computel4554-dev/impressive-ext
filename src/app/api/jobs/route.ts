@@ -116,7 +116,7 @@ amount_collected: body.amount_collected || false,
           .map((s: string) => s.replace(/_/g, " ").replace(/\b\w/g, (l: string) => l.toUpperCase()))
           .join(", ")
         await sendSMS(techUser.phone,
-          `Impressive Exterminating: You have been assigned job ${newJob.job_number} - ${customer_name.trim()} at ${address?.trim() || ""}. Services: ${serviceLabel}. Date: ${dateStr} at ${timeStr}.`)
+          `Impressive Exterminating: You have been assigned job ${newJob.job_number} - ${customer_name.trim()} at ${address?.trim() || ""}. Services: ${serviceLabel}. Date: ${dateStr} at ${timeStr}. Reply STOP to opt out.`) // PATCH:sms-fixes-v1
       }
     }
 
